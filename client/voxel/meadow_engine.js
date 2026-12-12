@@ -4067,6 +4067,170 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
   };
 
+  // --- More life: fireflies, photo frames, beach treasure digs ---
+  const FLY_N = 110;
+  const flyPos = new Float32Array(FLY_N * 3);
+  const flyAnchors = [];
+  for (let i = 0; i < FLY_N; i++) {
+    const a = (i * 2.399963) % (Math.PI * 2);
+    const rr = 26 + ((i * 41) % 95);
+    const fx = Math.cos(a) * rr;
+    const fz = Math.sin(a) * rr;
+    flyAnchors.push({ x: fx, z: fz, y: getIslandGroundHeight(fx, fz), phase: i * 1.71 });
+  }
+  const flyGeo = new THREE.BufferGeometry();
+  flyGeo.setAttribute("position", new THREE.BufferAttribute(flyPos, 3));
+  const fireflies = new THREE.Points(
+    flyGeo,
+    new THREE.PointsMaterial({
+      color: 0xd9f99d,
+      size: 0.11,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  fireflies.frustumCulled = false;
+  attractionsGroup.add(fireflies);
+
+  const makePhotoFrame = (fx, fz, ry, accentCol) => {
+    const g = new THREE.Group();
+    const gy = getIslandGroundHeight(fx, fz);
+    g.position.set(fx, gy, fz);
+    g.rotation.y = ry;
+    const frameMat = attrMat(accentCol, { roughness: 0.5 });
+    const postGeo = new THREE.BoxGeometry(0.28, 2.7, 0.28);
+    for (const sx of [-1.35, 1.35]) {
+      const post = new THREE.Mesh(postGeo, frameMat);
+      post.position.set(sx, 1.35, 0);
+      post.castShadow = true;
+      g.add(post);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.42, 0.3), frameMat);
+    beam.position.y = 2.72;
+    beam.castShadow = true;
+    g.add(beam);
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(1.5, 0.3, 0.34),
+      attrMat(0xf8f9fa, { emissive: 0xffffff, emissiveIntensity: 0.35 }),
+    );
+    sign.position.y = 2.72;
+    g.add(sign);
+    const stepTop = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.22, 1.1), woodMat);
+    stepTop.position.set(0, 0.11, 0.35);
+    stepTop.receiveShadow = true;
+    g.add(stepTop);
+    attractionsGroup.add(g);
+    return g;
+  };
+  makePhotoFrame(pierEndPos[0] - pierDir[0] * 1.2, pierEndPos[1] - pierDir[1] * 1.2, pierYaw, 0xef476f);
+  makePhotoFrame(CAMP[0] + 3.2, CAMP[1] + 2.6, Math.atan2(CAMP[0] - (CAMP[0] + 3.2), CAMP[1] - (CAMP[1] + 2.6)), 0x118ab2);
+  makePhotoFrame(74, 35, Math.atan2(pierDir[0], pierDir[1]), 0x06d6a0);
+
+  const DIG_LOOT = [
+    ["a pirate coin", 15],
+    ["a message in a bottle", 8],
+    ["a shiny shell", 5],
+    ["an ancient doubloon", 30],
+    ["a sun-bleached old key", 12],
+    ["a very old boot", 2],
+  ];
+  const makeDigSpot = (dx2, dz2) => {
+    const g = new THREE.Group();
+    const gy = getIslandGroundHeight(dx2, dz2);
+    g.position.set(dx2, gy, dz2);
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.85, 14, 10), attrMat(0xd6b656, { roughness: 1 }));
+    mound.scale.y = 0.38;
+    mound.position.y = 0.05;
+    mound.receiveShadow = true;
+    g.add(mound);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 7), darkWoodMat);
+    handle.position.set(0.42, 0.62, 0.1);
+    handle.rotation.z = -0.6;
+    handle.castShadow = true;
+    g.add(handle);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.5, 0.06), steelMat);
+    blade.position.set(0.72, 0.28, 0.1);
+    blade.rotation.z = -0.6;
+    g.add(blade);
+    const spark = new THREE.Mesh(new THREE.OctahedronGeometry(0.3), starMat);
+    spark.position.y = 1.15;
+    spark.userData.isSpark = true;
+    g.add(spark);
+    g.userData.mound = mound;
+    attractionsGroup.add(g);
+    return g;
+  };
+  const digSpots = [
+    [62, 34],
+    [76, 48],
+    [58, 44],
+    [84, 38],
+    [70, 26],
+  ].map(([dx2, dz2]) => ({ x: dx2, z: dz2, group: makeDigSpot(dx2, dz2), acc: 0, active: true, respawnT: 0 }));
+  const randomDigSpot = () => {
+    for (let tries = 0; tries < 12; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 7 + Math.random() * 20;
+      const sx = 68 + Math.cos(a) * r;
+      const sz = 41 + Math.sin(a) * r;
+      if (getIslandGroundHeight(sx, sz) < -0.4) continue;
+      return [sx, sz];
+    }
+    return [62, 34];
+  };
+  const stepAttractions2 = (dt, t, px, pz) => {
+    // Fireflies drift in lazy loops over the meadow
+    for (let i = 0; i < FLY_N; i++) {
+      const fh = flyAnchors[i];
+      flyPos[i * 3] = fh.x + Math.sin(t * 0.37 + fh.phase) * 3.4 + Math.sin(t * 1.6 + fh.phase * 2) * 0.7;
+      flyPos[i * 3 + 1] = fh.y + 0.9 + Math.sin(t * 0.9 + fh.phase * 3) * 0.55;
+      flyPos[i * 3 + 2] = fh.z + Math.cos(t * 0.31 + fh.phase) * 3.4 + Math.cos(t * 1.4 + fh.phase) * 0.7;
+    }
+    flyGeo.attributes.position.needsUpdate = true;
+    // Photo-frame sparkle markers inside frames spin slowly (subtle life cue)
+    // Beach treasure: stand and dig for 3s
+    for (const ds of digSpots) {
+      if (!ds.active) {
+        ds.respawnT -= dt;
+        if (ds.respawnT <= 0) {
+          const [sx, sz] = randomDigSpot();
+          ds.x = sx;
+          ds.z = sz;
+          ds.group.position.set(sx, getIslandGroundHeight(sx, sz), sz);
+          ds.group.visible = true;
+          ds.acc = 0;
+          ds.active = true;
+        }
+        continue;
+      }
+      const spark = ds.group.children.find((c) => c.userData.isSpark);
+      if (spark) {
+        spark.rotation.y += dt * 3;
+        spark.position.y = 1.15 + Math.sin(t * 2.4 + ds.x) * 0.12;
+      }
+      const d = Math.hypot(px - ds.x, pz - ds.z);
+      if (d < 2.3) {
+        ds.acc += dt;
+        const mound = ds.group.userData.mound;
+        if (mound) mound.scale.y = 0.38 * Math.max(0.25, 1 - ds.acc / 6);
+        if (ds.acc >= 3) {
+          ds.active = false;
+          ds.group.visible = false;
+          ds.respawnT = 75 + Math.random() * 40;
+          const [loot, coins] = DIG_LOOT[(Math.random() * DIG_LOOT.length) | 0];
+          burstConfetti(ds.x, getIslandGroundHeight(ds.x, ds.z) + 1.4, ds.z);
+          callbacks?.onGameEvent?.(`🏴‍☠️ You dug up ${loot}! (+${coins} coins)`);
+        }
+      } else {
+        ds.acc = Math.max(0, ds.acc - dt * 1.5);
+        const mound = ds.group.userData.mound;
+        if (mound) mound.scale.y = 0.38 * Math.max(0.25, 1 - ds.acc / 6);
+      }
+    }
+  };
+
   // Shared voxel prototypes for the 6 path styles
   const flagstoneProtos = [0, 1, 2].map((variant) => {
     const fv = new Vox(410 + variant * 17);
@@ -8915,6 +9079,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           });
           stepAttractions(dt, t, fp.x, fp.z);
           stepExtraLife(dt, t, fp.x, fp.z);
+          stepAttractions2(dt, t, fp.x, fp.z);
           fp.jumpMult = gamesRes.jumpMult || 1.0;
 
           const respawnPos = obbyRes.killed || obbyRes.warpedToStart ? obbyRes.respawnPos : gamesRes.respawnPos;
