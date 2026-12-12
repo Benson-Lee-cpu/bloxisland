@@ -507,6 +507,11 @@ engine = createMeadowWorldEngine(
         if (typeof state.nextKillDist === "number") {
           obbyHud.dataset.nextKillDist = state.nextKillDist.toFixed(1);
         }
+        if (typeof state.gliderDx === "number") {
+          obbyHud.dataset.gliderDx = state.gliderDx.toFixed(1);
+          obbyHud.dataset.gliderVx = (state.gliderVx || 0).toFixed(1);
+          obbyHud.dataset.gliderZDist = (state.gliderZDist ?? -1).toFixed(1);
+        }
       }
       if (obbyStageDotsEl && state) {
         obbyStageDotsEl.querySelectorAll(".obby-stage-dot").forEach((dot) => {

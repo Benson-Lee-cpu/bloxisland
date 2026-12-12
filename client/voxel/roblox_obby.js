@@ -1519,8 +1519,27 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       if (bestKill !== Infinity) nextKillDist = bestKill;
     }
 
+    // Stage 3 assist: lateral offset + velocity of the next glider platform
+    // to the north, so jumps can be timed against its oscillation.
+    let gliderDx = 0;
+    let gliderVx = 0;
+    let gliderZDist = -1;
+    if (currentStage === 3) {
+      let bestGap = Infinity;
+      for (const p of platforms) {
+        if (!p.moving || p.z + (p.hd || 1.55) >= pz - 1.2) continue;
+        const gap = pz - p.z;
+        if (gap < bestGap) {
+          bestGap = gap;
+          gliderDx = p.x - px;
+          gliderVx = dt > 0 ? p.dx / dt : 0;
+          gliderZDist = gap;
+        }
+      }
+    }
+
     // Notify HUD whenever visibility/stage/tile-state/height-band changes
-    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}|${nextKillDist < 0 ? -1 : Math.round(nextKillDist * 2)}`;
+    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}|${nextKillDist < 0 ? -1 : Math.round(nextKillDist * 2)}|${Math.round(gliderDx * 2)}|${Math.round(gliderVx * 2)}`;
     if (stateKey !== lastReportedKey) {
       lastReportedKey = stateKey;
       callbacks.onObbyStateChange?.({
@@ -1534,6 +1553,9 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
         currentTileSolid,
         playerY: feetY,
         nextKillDist,
+        gliderDx,
+        gliderVx,
+        gliderZDist,
       });
     }
 
@@ -1555,6 +1577,9 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       currentTileSolid,
       playerY: feetY,
       nextKillDist,
+      gliderDx,
+      gliderVx,
+      gliderZDist,
     };
   }
 
