@@ -3863,6 +3863,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     toastOnce("dance", danceDist, 5, "🕺 Dance floor — bust a move!");
     toastOnce("pier", Math.hypot(px - pierEndPos[0], pz - pierEndPos[1]), 4.5, "🎣 Fishing pier — hang out at the end to catch fish!");
     toastOnce("westdock", Math.hypot(px - westPierEndPos[0], pz - westPierEndPos[1]), 4.5, "🚤 West Dock rentals — sailboats bobbing by the pier!");
+    toastOnce("lighthouse", Math.hypot(px - lighthousePos[0], pz - lighthousePos[1]), 8, "🗼 Vice Blox Lighthouse — its beam sweeps the bay at night!");
     toastOnce("picnic", Math.hypot(px - PICNIC[0], pz - PICNIC[1]), 6, "🧺 Picnic grove — perfect lunch spot!");
     toastOnce("playground", Math.hypot(px - PLAY[0], pz - PLAY[1]), 6, "🛝 Playground — swings are warmed up!");
     if (trampToastShown === false && trampolines.some((tp) => Math.hypot(px - tp.x, pz - tp.z) < 2.4)) {
@@ -4359,8 +4360,84 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   }
   const westPierEndPos = westPoint(westEndD - 0.4);
 
+  // Vice Blox Lighthouse on the rocky point past the pier (rotating night beam)
+  const lighthouseBase = (() => {
+    for (let d = 20; d <= 140; d += 2) {
+      const px = 68 + pierDir[0] * d;
+      const pz = 41 + pierDir[1] * d;
+      if (getIslandGroundHeight(px, pz) < -0.3) return [px, pz];
+    }
+    return pierPoint(112);
+  })();
+  const lighthousePos = lighthouseBase;
+  const lighthouseBeamMats = [];
+  let lighthouseLampMat = null;
+  const lighthouseBeamGroup = new THREE.Group();
+  {
+    const [lx, lz] = lighthouseBase;
+    const baseY = getIslandGroundHeight(lx, lz);
+    const rock = new THREE.Mesh(new THREE.CylinderGeometry(3.6, 4.4, 3.2, 9), attrMat(0x8d99ae, { roughness: 1 }));
+    rock.position.set(lx, baseY + 0.9, lz);
+    rock.castShadow = true;
+    attractionsGroup.add(rock);
+    const bandCols = [0xf8f9fa, 0xe03131, 0xf8f9fa, 0xe03131];
+    bandCols.forEach((col, i) => {
+      const r0 = 2.25 - i * 0.18;
+      const seg = new THREE.Mesh(new THREE.CylinderGeometry(r0 - 0.18, r0, 2.6, 12), attrMat(col, { roughness: 0.55 }));
+      seg.position.set(lx, baseY + 2.2 + i * 2.6 + 1.3, lz);
+      seg.castShadow = true;
+      seg.receiveShadow = true;
+      attractionsGroup.add(seg);
+    });
+    const towerTopY = baseY + 2.2 + 4 * 2.6;
+    const gallery = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.32, 14), attrMat(0x343a40, { metalness: 0.4, roughness: 0.5 }));
+    gallery.position.set(lx, towerTopY + 0.16, lz);
+    gallery.castShadow = true;
+    attractionsGroup.add(gallery);
+    lighthouseLampMat = new THREE.MeshStandardMaterial({
+      color: 0xfff3bf,
+      emissive: 0xffd76a,
+      emissiveIntensity: 1.2,
+      roughness: 0.3,
+    });
+    const lampRoom = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 1.5, 10), lighthouseLampMat);
+    lampRoom.position.set(lx, towerTopY + 1.05, lz);
+    attractionsGroup.add(lampRoom);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.9, 1.7, 12), attrMat(0x8a3324));
+    roof.position.set(lx, towerTopY + 2.65, lz);
+    roof.castShadow = true;
+    attractionsGroup.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.14), darkWoodMat);
+    door.position.set(lx, baseY + 3.1, lz + 2.28);
+    attractionsGroup.add(door);
+    // Twin rotating beam cones (additive, opacity driven by nightMix)
+    lighthouseBeamGroup.position.set(lx, towerTopY + 1.05, lz);
+    for (const sgn of [1, -1]) {
+      const beamMat = new THREE.MeshBasicMaterial({
+        color: 0xfff2b0,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      });
+      lighthouseBeamMats.push(beamMat);
+      const beamGeo = new THREE.ConeGeometry(3.4, 46, 18, 1, true);
+      beamGeo.translate(0, -23, 0);
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.rotation.z = sgn > 0 ? Math.PI / 2 : -Math.PI / 2;
+      lighthouseBeamGroup.add(beam);
+    }
+    attractionsGroup.add(lighthouseBeamGroup);
+  }
+
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
+    lighthouseBeamGroup.rotation.y += dt * 0.45;
+    const lhNight = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;
+    for (const bm of lighthouseBeamMats) bm.opacity = lhNight * 0.16;
+    if (lighthouseLampMat) lighthouseLampMat.emissiveIntensity = 0.35 + lhNight * 1.7;
     const sailOnLoop = (boat, u, phase) => {
       const ft = u * sailPoints.length;
       const i0 = Math.floor(ft) % sailPoints.length;
