@@ -3862,6 +3862,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     toastOnce("campfire", Math.hypot(px - CAMP[0], pz - CAMP[1]), 6, "🔥 Campfire — grab a seat and warm up!");
     toastOnce("dance", danceDist, 5, "🕺 Dance floor — bust a move!");
     toastOnce("pier", Math.hypot(px - pierEndPos[0], pz - pierEndPos[1]), 4.5, "🎣 Fishing pier — hang out at the end to catch fish!");
+    toastOnce("westdock", Math.hypot(px - westPierEndPos[0], pz - westPierEndPos[1]), 4.5, "🚤 West Dock rentals — sailboats bobbing by the pier!");
     toastOnce("picnic", Math.hypot(px - PICNIC[0], pz - PICNIC[1]), 6, "🧺 Picnic grove — perfect lunch spot!");
     toastOnce("playground", Math.hypot(px - PLAY[0], pz - PLAY[1]), 6, "🛝 Playground — swings are warmed up!");
     if (trampToastShown === false && trampolines.some((tp) => Math.hypot(px - tp.x, pz - tp.z) < 2.4)) {
@@ -3897,6 +3898,21 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         if (curFeetY >= surfY - 0.6) best = Math.max(best, surfY);
       }
     }
+    {
+      const relX = px + 58;
+      const relZ = pz + 16;
+      const along = relX * westDir[0] + relZ * westDir[1];
+      const across = relX * westPerp[0] + relZ * westPerp[1];
+      const latTol = along < westStartD ? 2.6 : 2.3;
+      if (Math.abs(across) < latTol && along >= westStartD - 3.6 && along <= westEndD + 0.4) {
+        let surfY = pierY + 0.09;
+        if (along < westStartD) {
+          const tt = Math.max(0, Math.min(1, (along - (westStartD - 3.6)) / 3.6));
+          surfY = 0.12 + (pierY + 0.09 - 0.12) * tt;
+        }
+        if (curFeetY >= surfY - 0.6) best = Math.max(best, surfY);
+      }
+    }
     if (Math.abs(px - DANCE[0]) < 3.15 && Math.abs(pz - DANCE[1]) < 3.15) {
       const surfY = danceY + 0.14;
       if (curFeetY >= surfY - 0.6) best = Math.max(best, surfY);
@@ -3914,7 +3930,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const relZ = pz - 41;
     const along = relX * pierDir[0] + relZ * pierDir[1];
     const across = relX * pierPerp[0] + relZ * pierPerp[1];
-    return Math.abs(across) < 2.3 && along >= pierStartD && along <= pierEndD && curFeetY >= pierY - 0.35;
+    if (Math.abs(across) < 2.3 && along >= pierStartD && along <= pierEndD && curFeetY >= pierY - 0.35) return true;
+    const wRelX = px + 58;
+    const wRelZ = pz + 16;
+    const wAlong = wRelX * westDir[0] + wRelZ * westDir[1];
+    const wAcross = wRelX * westPerp[0] + wRelZ * westPerp[1];
+    return Math.abs(wAcross) < 2.3 && wAlong >= westStartD && wAlong <= westEndD && curFeetY >= pierY - 0.35;
   };
 
   // --- Extra life: star hunt, villager greetings, passing drizzle ---
@@ -4211,6 +4232,86 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     ring.rotation.y = pierYaw;
     attractionsGroup.add(ring);
   }
+  // Second rental dock on the west shore off Happy Home, with its own boat
+  const westDir = (() => {
+    const l = Math.hypot(-58, -16);
+    return [-58 / l, -16 / l];
+  })();
+  let westStartD = 6;
+  let westEndD = 40;
+  for (let d = 6; d <= 115; d += 2) {
+    const px = -58 + westDir[0] * d;
+    const pz = -16 + westDir[1] * d;
+    if (getIslandGroundHeight(px, pz) < -0.9) {
+      westStartD = Math.max(3, d - 8);
+      westEndD = d + 10;
+      break;
+    }
+  }
+  const westPerp = [-westDir[1], westDir[0]];
+  const westYaw = Math.atan2(westDir[0], westDir[1]);
+  const westPoint = (d, side = 0) => [
+    -58 + westDir[0] * d + westPerp[0] * side,
+    -16 + westDir[1] * d + westPerp[1] * side,
+  ];
+  for (let d = westStartD; d <= westEndD; d += 1.7) {
+    const [px, pz] = westPoint(d);
+    attrBox(3.2, 0.18, 1.55, plankMat, px, pierY, pz, westYaw);
+    if (Math.round((d - westStartD) / 1.7) % 2 === 0) {
+      for (const s of [-1.4, 1.4]) {
+        const [qx, qz] = westPoint(d, s);
+        const gy = getIslandGroundHeight(qx, qz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, pierY - gy + 0.7, 7), postMat);
+        post.position.set(qx, (pierY + gy - 0.7) / 2 + 0.35, qz);
+        post.castShadow = true;
+        attractionsGroup.add(post);
+      }
+    }
+  }
+  for (const s of [-1.52, 1.52]) {
+    const [ax, az] = westPoint(westStartD + 1, s);
+    const [bx, bz] = westPoint(westEndD - 1, s);
+    attractionsGroup.add(
+      attrSpan(new THREE.Vector3(ax, pierY + 0.92, az), new THREE.Vector3(bx, pierY + 0.92, bz), 0.055, postMat),
+    );
+    for (let d = westStartD + 1; d <= westEndD - 1; d += 3.4) {
+      const [qx, qz] = westPoint(d, s);
+      const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.92, 7), postMat);
+      rp.position.set(qx, pierY + 0.46, qz);
+      attractionsGroup.add(rp);
+    }
+  }
+  for (let i = 0; i < 3; i++) {
+    const [px, pz] = westPoint(westStartD - 0.9 - i * 0.85);
+    attrBox(2.8, 0.16, 0.8, plankMat, px, pierY - 0.28 - i * 0.28, pz, westYaw);
+  }
+  for (const d of [westStartD + 5, westEndD - 2]) {
+    const [px, pz] = westPoint(d, 1.4);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 7), postMat);
+    pole.position.set(px, pierY + 1.05, pz);
+    attractionsGroup.add(pole);
+    attrBox(0.3, 0.34, 0.3, attrMat(0xffe8a3, { emissive: 0xffd76a, emissiveIntensity: 1.4 }), px, pierY + 2.2, pz);
+  }
+  const rentalBoat2 = makeSailboat();
+  rentalBoat2.scale.setScalar(0.85);
+  {
+    const [rx, rz] = westPoint(westEndD + 2.2, -3.4);
+    rentalBoat2.position.set(rx, 0.1, rz);
+    rentalBoat2.rotation.y = westYaw - Math.PI / 2 - 0.15;
+    rentalBoat2.userData.home = [rx, rz];
+    const [sgx, sgz] = westPoint(westEndD - 0.8, -1.85);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 7), postMat);
+    post.position.set(sgx, pierY + 0.95, sgz);
+    post.castShadow = true;
+    attractionsGroup.add(post);
+    attrBox(1.5, 0.55, 0.09, attrMat(0x1d7874, { emissive: 0x1d7874, emissiveIntensity: 0.5 }), sgx, pierY + 1.95, sgz, westYaw);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 8, 18), attrMat(0xff7b24));
+    ring.position.set(sgx, pierY + 1.35, sgz);
+    ring.rotation.y = westYaw;
+    attractionsGroup.add(ring);
+  }
+  const westPierEndPos = westPoint(westEndD - 0.4);
+
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
     const sailOnLoop = (boat, u, phase) => {
@@ -4242,6 +4343,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     rentalBoat.position.y = 0.1 + Math.sin(t * 1.15) * 0.13;
     rentalBoat.rotation.z = Math.sin(t * 0.85) * 0.05;
     rentalBoat.rotation.y = pierYaw + Math.PI / 2 + 0.18 + Math.sin(t * 0.3) * 0.03;
+    rentalBoat2.position.y = 0.1 + Math.sin(t * 1.05 + 2.1) * 0.13;
+    rentalBoat2.rotation.z = Math.sin(t * 0.78 + 1.3) * 0.05;
+    rentalBoat2.rotation.y = westYaw - Math.PI / 2 - 0.15 + Math.sin(t * 0.26 + 1.0) * 0.03;
     void hrx;
     void hrz;
   };
