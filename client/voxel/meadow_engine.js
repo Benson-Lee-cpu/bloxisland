@@ -3887,7 +3887,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       const relZ = pz - 41;
       const along = relX * pierDir[0] + relZ * pierDir[1];
       const across = relX * pierPerp[0] + relZ * pierPerp[1];
-      if (Math.abs(across) < 1.75 && along >= pierStartD - 3.6 && along <= pierEndD + 0.4) {
+      const latTol = along < pierStartD ? 2.6 : 2.3;
+      if (Math.abs(across) < latTol && along >= pierStartD - 3.6 && along <= pierEndD + 0.4) {
         let surfY = pierY + 0.09;
         if (along < pierStartD) {
           const t = Math.max(0, Math.min(1, (along - (pierStartD - 3.6)) / 3.6));
@@ -3913,7 +3914,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const relZ = pz - 41;
     const along = relX * pierDir[0] + relZ * pierDir[1];
     const across = relX * pierPerp[0] + relZ * pierPerp[1];
-    return Math.abs(across) < 1.7 && along >= pierStartD && along <= pierEndD && curFeetY >= pierY - 0.35;
+    return Math.abs(across) < 2.3 && along >= pierStartD && along <= pierEndD && curFeetY >= pierY - 0.35;
   };
 
   // --- Extra life: star hunt, villager greetings, passing drizzle ---
@@ -4205,9 +4206,17 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       boat.rotation.y = Math.atan2(-(bz - az), bx - ax);
       boat.rotation.z = Math.sin(t * 0.7 + sz * 0.04 + phase) * 0.045;
     };
-    const u = (t * 0.007) % 1;
+    const u = (t * 0.007 + 0.561) % 1;
     sailOnLoop(sailboat, u, 0);
-    sailOnLoop(sailboat2, (u + 0.5) % 1, 2.4);
+    sailOnLoop(sailboat2, (t * 0.0035 + 0.5) % 1, 2.4);
+    // Throttled telemetry for HUD/tests: sailboat positions "x,z|x,z"
+    stepAttractions3._n = (stepAttractions3._n || 0) + 1;
+    if (stepAttractions3._n % 45 === 0) {
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl) {
+        hudEl.dataset.sailboat = `${Math.round(sailboat.position.x)},${Math.round(sailboat.position.z)}|${Math.round(sailboat2.position.x)},${Math.round(sailboat2.position.z)}`;
+      }
+    }
     // Rental boat bobs at its mooring by the pier end
     const [hrx, hrz] = rentalBoat.userData.home;
     rentalBoat.position.y = 0.1 + Math.sin(t * 1.15) * 0.13;
@@ -8406,6 +8415,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     obbySystem.update(dt, t);
     gamesSystem.update(dt, t, preFocusX, preFocusZ);
     hussSystem.update(dt, t, preFocusX, preFocusZ);
+    // Town attractions animate in every camera mode (not just Walk):
+    // balloons, sailboats, windmill, fireflies must not freeze in Pan/Orbit.
+    stepAttractions(dt, t, fp.x, fp.z);
+    stepExtraLife(dt, t, fp.x, fp.z);
+    stepAttractions2(dt, t, fp.x, fp.z);
+    stepAttractions3(dt, t);
     const activeTimeCfg = TIME_OF_DAY_PRESETS[currentTimeOfDay] || TIME_OF_DAY_PRESETS.huss;
     seasonsSystem.update(dt, t, preFocusX, preFocusZ, {
       nightMix: activeTimeCfg.nightMix ?? 0.35,
@@ -9230,10 +9245,6 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             onToast: (msg) => callbacks.onGameEvent?.(msg),
             onReward: (_amt, msg) => callbacks.onGameEvent?.(msg),
           });
-          stepAttractions(dt, t, fp.x, fp.z);
-          stepExtraLife(dt, t, fp.x, fp.z);
-          stepAttractions2(dt, t, fp.x, fp.z);
-          stepAttractions3(dt, t);
           fp.jumpMult = gamesRes.jumpMult || 1.0;
 
           const respawnPos = obbyRes.killed || obbyRes.warpedToStart ? obbyRes.respawnPos : gamesRes.respawnPos;
