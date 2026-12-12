@@ -1538,8 +1538,15 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       }
     }
 
+    // Stage 4 assist: sweeper beam angle in degrees (mod 180, twin beam).
+    // Beam direction in world atan2(dz,dx) terms is -angle (group rotY).
+    let sweeperAngle = -1;
+    if (currentStage === 4 && sweepers.length) {
+      sweeperAngle = ((sweepers[0].angle * 180) / Math.PI) % 180;
+    }
+
     // Notify HUD whenever visibility/stage/tile-state/height-band changes
-    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}|${nextKillDist < 0 ? -1 : Math.round(nextKillDist * 2)}|${Math.round(gliderDx * 2)}|${Math.round(gliderVx * 2)}`;
+    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}|${nextKillDist < 0 ? -1 : Math.round(nextKillDist * 2)}|${Math.round(gliderDx * 2)}|${Math.round(gliderVx * 2)}|${sweeperAngle < 0 ? -1 : Math.round(sweeperAngle / 3)}`;
     if (stateKey !== lastReportedKey) {
       lastReportedKey = stateKey;
       callbacks.onObbyStateChange?.({
@@ -1556,6 +1563,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
         gliderDx,
         gliderVx,
         gliderZDist,
+        sweeperAngle,
       });
     }
 
@@ -1580,6 +1588,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       gliderDx,
       gliderVx,
       gliderZDist,
+      sweeperAngle,
     };
   }
 
