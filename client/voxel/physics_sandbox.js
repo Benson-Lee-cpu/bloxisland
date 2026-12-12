@@ -990,7 +990,17 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
   function buildBrookhavenVehicle(kind) {
     const g = new THREE.Group();
     const isPolice = kind === "police";
-    const bodyCol = isPolice ? 0x161922 : 0xe62129;
+    const isTaxi = kind === "taxi";
+    const isPickup = kind === "pickup";
+    const SPORTS_COLORS = [0xe62129, 0x1971c2, 0x2f9e44, 0xf08c00, 0x862e9c, 0x212529];
+    const PICKUP_COLORS = [0x2f9e44, 0x1971c2, 0xe8590c, 0x868e96, 0x495057];
+    const bodyCol = isPolice
+      ? 0x161922
+      : isTaxi
+        ? 0xf7b500
+        : isPickup
+          ? PICKUP_COLORS[(Math.random() * PICKUP_COLORS.length) | 0]
+          : SPORTS_COLORS[(Math.random() * SPORTS_COLORS.length) | 0];
     const bodyMat = tMat(new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.22, metalness: 0.48 }));
     const accentMat = tMat(
       new THREE.MeshStandardMaterial({
@@ -1024,18 +1034,20 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
       const bumper = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.75, 0.36, 0.25)), steelMat);
       bumper.position.set(0, 0.58, 2.34);
       g.add(bumper);
-    } else {
+    } else if (kind === "sports" || isTaxi) {
       const stripe = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.62, 0.08, 4.46)), accentMat);
       stripe.position.set(0, 1.04, 0);
       g.add(stripe);
-      // Rear GT Wing Spoiler!
-      const wing = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.24, 0.1, 0.45)), accentMat);
-      wing.position.set(0, 1.38, -2.02);
-      const strutL = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.1, 0.38, 0.2)), accentMat);
-      strutL.position.set(-0.75, 1.18, -2.0);
-      const strutR = strutL.clone();
-      strutR.position.x = 0.75;
-      g.add(wing, strutL, strutR);
+      if (kind === "sports") {
+        // Rear GT Wing Spoiler!
+        const wing = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.24, 0.1, 0.45)), accentMat);
+        wing.position.set(0, 1.38, -2.02);
+        const strutL = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.1, 0.38, 0.2)), accentMat);
+        strutL.position.set(-0.75, 1.18, -2.0);
+        const strutR = strutL.clone();
+        strutR.position.x = 0.75;
+        g.add(wing, strutL, strutR);
+      }
     }
 
     // Cabin canopy + windshield
@@ -1097,16 +1109,69 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
       g.add(barBase, redDom, blueDom);
     }
 
+    // Taxi roof sign + checker band
+    if (isTaxi) {
+      const signMat = tMat(new THREE.MeshStandardMaterial({ color: 0xfff3bf, emissive: 0xffe9a8, emissiveIntensity: 0.9 }));
+      const sign = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.72, 0.26, 0.3)), signMat);
+      sign.position.set(0, 1.82, -0.22);
+      sign.castShadow = true;
+      g.add(sign);
+      const checkerMat = tMat(new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.6 }));
+      for (let ci = 0; ci < 6; ci++) {
+        for (const sx of [-1.09, 1.09]) {
+          const sq = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.05, 0.2, 0.34)), checkerMat);
+          sq.position.set(sx, 0.92, -1.5 + ci * 0.62);
+          g.add(sq);
+        }
+      }
+    }
+
+    // Pickup truck open cargo bed with crates
+    if (isPickup) {
+      const bedFloor = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.92, 0.12, 1.72)), darkTrim);
+      bedFloor.position.set(0, 1.04, -1.42);
+      g.add(bedFloor);
+      for (const sx of [-0.97, 0.97]) {
+        const wall = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.08, 0.52, 1.72)), bodyMat);
+        wall.position.set(sx, 1.32, -1.42);
+        wall.castShadow = true;
+        g.add(wall);
+      }
+      const tailgate = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.0, 0.52, 0.08)), bodyMat);
+      tailgate.position.set(0, 1.32, -2.28);
+      tailgate.castShadow = true;
+      g.add(tailgate);
+      const headWall = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.0, 0.52, 0.08)), bodyMat);
+      headWall.position.set(0, 1.32, -0.58);
+      g.add(headWall);
+      const crateMat = tMat(new THREE.MeshStandardMaterial({ color: 0xd9a45b, roughness: 0.85 }));
+      const crate1 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.92, 0.62, 0.92)), crateMat);
+      crate1.position.set(-0.42, 1.42, -1.62);
+      crate1.rotation.y = 0.18;
+      crate1.castShadow = true;
+      const crate2 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.66, 0.5, 0.66)), crateMat);
+      crate2.position.set(0.48, 1.36, -1.18);
+      crate2.rotation.y = -0.3;
+      crate2.castShadow = true;
+      g.add(crate1, crate2);
+    }
+
     root.add(g);
     return {
       kind,
-      name: isPolice ? "Brookhaven Police Cruiser" : "Brookhaven Turbo Sports Car",
+      name: isPolice
+        ? "Brookhaven Police Cruiser"
+        : isTaxi
+          ? "Brookhaven Taxi Cab"
+          : isPickup
+            ? "Brookhaven Pickup Truck"
+            : "Brookhaven Turbo Sports Car",
       group: g,
       wheels,
       redBarMat,
       blueBarMat,
-      u: isPolice ? 0.18 : 0.68,
-      speed: isPolice ? 12.6 : 14.4,
+      u: isPolice ? 0.18 : isTaxi ? 0.42 : isPickup ? 0.86 : 0.68,
+      speed: isPolice ? 12.6 : isTaxi ? 10.4 : isPickup ? 11.6 : 14.4,
       mass: isPolice ? 1780 : 1460,
       restitution: 0.56,
       hw: 1.15,
@@ -1119,7 +1184,12 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
     };
   }
 
-  const brookhavenVehicles = [buildBrookhavenVehicle("police"), buildBrookhavenVehicle("sports")];
+  const brookhavenVehicles = [
+    buildBrookhavenVehicle("police"),
+    buildBrookhavenVehicle("sports"),
+    buildBrookhavenVehicle("taxi"),
+    buildBrookhavenVehicle("pickup"),
+  ];
   const _ptA = new THREE.Vector3();
   const _ptB = new THREE.Vector3();
 
@@ -1133,6 +1203,23 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
     v.group.position.set(v.x, 0, v.z);
     v.group.rotation.y = v.yaw;
   }
+
+  // Random parked cars along the ring road (static set dressing, fresh liveries each load)
+  const parkedKinds = ["taxi", "pickup", "sports", "pickup", "sports"];
+  parkedKinds.forEach((kind, i) => {
+    const pv = buildBrookhavenVehicle(kind);
+    const u = [0.06, 0.31, 0.53, 0.74, 0.93][i];
+    roadCurve.getPointAt(u, _ptA);
+    roadCurve.getPointAt((u + 0.004) % 1, _ptB);
+    const tdx = _ptB.x - _ptA.x;
+    const tdz = _ptB.z - _ptA.z;
+    const tl = Math.hypot(tdx, tdz) || 1;
+    const side = i % 2 === 0 ? 1 : -1;
+    pv.x = _ptA.x + (-tdz / tl) * 3.6 * side;
+    pv.z = _ptA.z + (tdx / tl) * 3.6 * side;
+    pv.group.position.set(pv.x, getGroundHeight(pv.x, pv.z), pv.z);
+    pv.group.rotation.y = Math.atan2(tdx, tdz) + (Math.random() - 0.5) * 0.1;
+  });
 
   // =========================================================================
   // 6) CLASSIC ROBLOX NOOB NPCs (Yellow Skin, Blue Torso, Green Pants)
@@ -1168,6 +1255,41 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
       [6.0, 14.5],
       [6.0, 6.5],
       [-4.0, 6.5],
+    ],
+    // East shops stroll (toward BloxMart / BloxBank)
+    [
+      [30.0, -16.0],
+      [44.0, -8.0],
+      [46.0, 8.0],
+      [32.0, 14.0],
+    ],
+    // South school loop (High School / BloxArcade)
+    [
+      [-26.0, 34.0],
+      [-6.0, 38.0],
+      [-4.0, 26.0],
+      [-24.0, 24.0],
+    ],
+    // Vice Blox Beach promenade
+    [
+      [52.0, 30.0],
+      [68.0, 40.0],
+      [80.0, 34.0],
+      [64.0, 22.0],
+    ],
+    // West homes loop (Happy Home suburb / Pizza Diner)
+    [
+      [-44.0, -24.0],
+      [-58.0, -14.0],
+      [-52.0, -2.0],
+      [-40.0, -8.0],
+    ],
+    // North skate park rounds
+    [
+      [-14.0, -52.0],
+      [14.0, -54.0],
+      [16.0, -66.0],
+      [-12.0, -68.0],
     ],
   ];
 
@@ -1214,6 +1336,8 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
       stateTimer: 0,
       hitCooldown: 0,
       phase: i * 1.4,
+      speed: 1.7 + (((i * 37) % 10) / 10) * 1.15,
+      pauseT: 0,
     };
   });
 
@@ -1526,24 +1650,30 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
           n.roll = 0;
         }
       } else {
-        // Cheerful sidewalk patrol
-        const wp = n.waypoints[n.wpIdx % n.waypoints.length];
-        const dx = wp[0] - n.x;
-        const dz = wp[1] - n.z;
-        const d = Math.hypot(dx, dz);
-        if (d < 0.7) {
-          n.wpIdx = (n.wpIdx + 1) % n.waypoints.length;
+        // Cheerful sidewalk patrol (per-noob speed + occasional hang-out pause)
+        let moveSpeed = 0;
+        if (n.pauseT > 0) {
+          n.pauseT -= dt;
         } else {
-          const spd = 2.15;
-          n.x += (dx / d) * spd * dt;
-          n.z += (dz / d) * spd * dt;
-          const targetYaw = Math.atan2(dx, dz);
-          n.yaw = targetYaw;
+          const wp = n.waypoints[n.wpIdx % n.waypoints.length];
+          const dx = wp[0] - n.x;
+          const dz = wp[1] - n.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 0.7) {
+            n.wpIdx = (n.wpIdx + 1) % n.waypoints.length;
+            if (Math.random() < 0.28) n.pauseT = 0.8 + Math.random() * 1.8;
+          } else {
+            const spd = n.speed || 2.15;
+            n.x += (dx / d) * spd * dt;
+            n.z += (dz / d) * spd * dt;
+            n.yaw = Math.atan2(dx, dz);
+            moveSpeed = spd;
+          }
         }
         const gy = getGroundHeight(n.x, n.z);
         n.y = gy;
         n.rig.root.position.set(n.x, gy, n.z);
-        n.rig.applyPose({ dt, t: t + n.phase, yaw: n.yaw - Math.PI, speed: 2.3, anim: "walk", isFirstPerson: false });
+        n.rig.applyPose({ dt, t: t + n.phase, yaw: n.yaw - Math.PI, speed: moveSpeed > 0 ? 2.3 : 0, anim: "walk", isFirstPerson: false });
         n.rig.root.rotation.set(0, n.yaw, 0);
       }
     }

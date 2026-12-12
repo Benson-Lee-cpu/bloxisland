@@ -2133,14 +2133,27 @@ class CreationSimEntity {
       const isGlide = b.style === "glide";
       const glideBaseY = b.hoverHeight || 1.9;
       const selfPad = Math.min(3.8, Math.max(0.85, (this.footprintRadius || 1.5) * 0.48));
-      const rawTargets =
-        b.targets && b.targets.length
-          ? b.targets
-          : [
-              [b.homeX + 12, b.homeZ + 8],
-              [b.homeX - 11, b.homeZ + 9],
-              [b.homeX + 4, b.homeZ - 14],
-            ];
+      if (!this._wanderTargets) {
+        if (b.targets && b.targets.length) {
+          this._wanderTargets = b.targets;
+        } else {
+          // Wide roaming: mix of close favourites + far-flung haunts around home.
+          // sanitizeWanderTarget keeps every pick out of ponds/buildings/water.
+          const reach = isGlide ? 82 : 48;
+          const list = [
+            [b.homeX + 12, b.homeZ + 8],
+            [b.homeX - 11, b.homeZ + 9],
+            [b.homeX + 4, b.homeZ - 14],
+          ];
+          for (let k = 0; k < 9; k++) {
+            const ang = this.index * 2.399963 + k * 2.399963 + (k % 3) * 0.7;
+            const dist = 16 + ((k * 29 + this.index * 13) % Math.max(8, reach - 16));
+            list.push([b.homeX + Math.cos(ang) * dist, b.homeZ + Math.sin(ang) * dist]);
+          }
+          this._wanderTargets = list;
+        }
+      }
+      const rawTargets = this._wanderTargets;
       if (this.wanderPause > 0) {
         this.wanderPause -= dt;
         this.y = isGlide ? glideBaseY + Math.sin(t * 2.2 + this.index) * 0.22 : 0;
@@ -2163,8 +2176,14 @@ class CreationSimEntity {
         const dist = Math.hypot(dx, dz);
         const reachTol = Math.max(0.8, selfPad * 0.42);
         if (dist < reachTol) {
-          this.wanderIdx = (this.wanderIdx + 1) % rawTargets.length;
-          this.wanderPause = isGlide ? 0.6 : 1.5 + (this.wanderIdx % 2) * 0.8;
+          this.wanderIdx =
+            (this.wanderIdx + 1 + ((Math.random() * Math.max(1, rawTargets.length - 1)) | 0)) %
+            rawTargets.length;
+          this.wanderPause = isGlide
+            ? 0.4 + Math.random() * 0.8
+            : Math.random() < 0.12
+              ? 4 + Math.random() * 3
+              : 0.8 + Math.random() * 2.2;
           this.wanderStuckSec = 0;
           this.wanderCheckX = this.x;
           this.wanderCheckZ = this.z;
@@ -2285,7 +2304,9 @@ class CreationSimEntity {
             if (this.wanderStuckSec >= 0.55) {
               this.wanderStuckSec = 0;
               this.wanderAvoidSide *= -1;
-              this.wanderIdx = (this.wanderIdx + 1) % rawTargets.length;
+              this.wanderIdx =
+                (this.wanderIdx + 1 + ((Math.random() * Math.max(1, rawTargets.length - 1)) | 0)) %
+                rawTargets.length;
               this.wanderPause = 0.35;
             }
           } else {
@@ -3289,6 +3310,598 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     receiveShadow: true,
   });
   if (initialPerimeterMesh) perimeterTreesGroup.add(initialPerimeterMesh);
+
+  // =========================================================================
+  // TOWN ATTRACTIONS — campfire, dance floor, fishing pier, picnic grove,
+  // playground swings, trampoline park, drifting balloons, lamp ring,
+  // flower patches and random confetti celebrations.
+  // =========================================================================
+  const attractionsGroup = new THREE.Group();
+  scene.add(attractionsGroup);
+  const attrMat = (color, opts = {}) =>
+    new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0.02, ...opts });
+  const attrBox = (w, h, d, mat, x, y, z, ry = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    m.rotation.y = ry;
+    m.castShadow = true;
+    m.receiveShadow = true;
+    attractionsGroup.add(m);
+    return m;
+  };
+  const attrSpan = (a, b, r, mat) => {
+    const dir = new THREE.Vector3().subVectors(b, a);
+    const len = dir.length();
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 6), mat);
+    m.position.copy(a).addScaledVector(dir, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+    m.castShadow = true;
+    return m;
+  };
+  const woodMat = attrMat(0x9a6a3f);
+  const darkWoodMat = attrMat(0x6f4a2a);
+  const stoneMat = attrMat(0x8d99ae, { roughness: 0.95 });
+
+  // --- Campfire circle (west meadow, between Pizza Diner and Happy Home) ---
+  const CAMP = [-44, -14];
+  const campY = getIslandGroundHeight(CAMP[0], CAMP[1]);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    attrBox(0.55, 0.42, 0.5, stoneMat, CAMP[0] + Math.cos(a) * 1.5, campY + 0.21, CAMP[1] + Math.sin(a) * 1.5, a);
+  }
+  for (let i = 0; i < 3; i++) {
+    const lg = attrBox(1.5, 0.28, 0.3, darkWoodMat, CAMP[0], campY + 0.18, CAMP[1], (i * Math.PI) / 3);
+    lg.rotation.z = 0.1;
+  }
+  const fireOuter = new THREE.Mesh(
+    new THREE.ConeGeometry(0.62, 1.5, 10),
+    new THREE.MeshBasicMaterial({ color: 0xff7b24, transparent: true, opacity: 0.85 }),
+  );
+  fireOuter.position.set(CAMP[0], campY + 1.0, CAMP[1]);
+  const fireInner = new THREE.Mesh(
+    new THREE.ConeGeometry(0.34, 0.95, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffd23f }),
+  );
+  fireInner.position.set(CAMP[0], campY + 0.82, CAMP[1]);
+  attractionsGroup.add(fireOuter, fireInner);
+  const campLight = new THREE.PointLight(0xff9a3d, 16, 17, 1.7);
+  campLight.position.set(CAMP[0], campY + 1.7, CAMP[1]);
+  attractionsGroup.add(campLight);
+  // Rising embers
+  const EMBER_N = 36;
+  const emberPos = new Float32Array(EMBER_N * 3);
+  const emberSeed = new Float32Array(EMBER_N * 2);
+  for (let i = 0; i < EMBER_N; i++) {
+    emberSeed[i * 2] = Math.random() * Math.PI * 2;
+    emberSeed[i * 2 + 1] = Math.random();
+  }
+  const emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute("position", new THREE.BufferAttribute(emberPos, 3));
+  const embers = new THREE.Points(
+    emberGeo,
+    new THREE.PointsMaterial({ color: 0xffb703, size: 0.1, transparent: true, opacity: 0.95, depthWrite: false }),
+  );
+  embers.frustumCulled = false;
+  attractionsGroup.add(embers);
+  // Log benches + tents
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    attrBox(2.3, 0.34, 0.52, woodMat, CAMP[0] + Math.cos(a) * 3.1, campY + 0.42, CAMP[1] + Math.sin(a) * 3.1, -(a + Math.PI / 2));
+  }
+  const tentCols = [0xef8354, 0x4cc9f0];
+  [[-47.5, -10.5], [-40.5, -18]].forEach(([tx2, tz2], ti) => {
+    const tent = new THREE.Mesh(new THREE.ConeGeometry(2.0, 1.7, 4), attrMat(tentCols[ti]));
+    tent.position.set(tx2, getIslandGroundHeight(tx2, tz2) + 0.85, tz2);
+    tent.rotation.y = Math.PI / 4 + ti * 0.5;
+    tent.castShadow = true;
+    attractionsGroup.add(tent);
+  });
+
+  // --- Dance floor (south-east plaza corner) ---
+  const DANCE = [10, 12];
+  const danceY = getIslandGroundHeight(DANCE[0], DANCE[1]);
+  const danceTiles = [];
+  for (let ix = 0; ix < 6; ix++) {
+    for (let iz = 0; iz < 6; iz++) {
+      const phase = ((ix + iz) % 2) * 0.5;
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x1b1e28,
+        roughness: 0.35,
+        metalness: 0.1,
+        emissive: new THREE.Color().setHSL(phase, 0.85, 0.5),
+        emissiveIntensity: 0.25,
+      });
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.14, 0.98), mat);
+      tile.position.set(DANCE[0] + (ix - 2.5) * 1.02, danceY + 0.07, DANCE[1] + (iz - 2.5) * 1.02);
+      tile.receiveShadow = true;
+      attractionsGroup.add(tile);
+      danceTiles.push({ mat, phase });
+    }
+  }
+  let danceActive = false;
+
+  // --- Fishing pier off Vice Blox Beach (68, 41), extends seaward ---
+  const pierDir = (() => {
+    const l = Math.hypot(68, 41);
+    return [68 / l, 41 / l];
+  })();
+  let pierStartD = 6;
+  let pierEndD = 40;
+  for (let d = 6; d <= 115; d += 2) {
+    const px = 68 + pierDir[0] * d;
+    const pz = 41 + pierDir[1] * d;
+    if (getIslandGroundHeight(px, pz) < -0.9) {
+      pierStartD = Math.max(3, d - 8);
+      pierEndD = d + 10;
+      break;
+    }
+  }
+  const pierY = 0.95;
+  const pierPerp = [-pierDir[1], pierDir[0]];
+  const pierYaw = Math.atan2(pierDir[0], pierDir[1]);
+  const plankMat = attrMat(0xb08954);
+  const postMat = attrMat(0x6f4a2a);
+  const pierPoint = (d, side = 0) => [
+    68 + pierDir[0] * d + pierPerp[0] * side,
+    41 + pierDir[1] * d + pierPerp[1] * side,
+  ];
+  for (let d = pierStartD; d <= pierEndD; d += 1.7) {
+    const [px, pz] = pierPoint(d);
+    attrBox(3.4, 0.18, 1.55, plankMat, px, pierY, pz, pierYaw);
+    if (Math.round((d - pierStartD) / 1.7) % 2 === 0) {
+      for (const s of [-1.5, 1.5]) {
+        const [qx, qz] = pierPoint(d, s);
+        const gy = getIslandGroundHeight(qx, qz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, pierY - gy + 0.7, 7), postMat);
+        post.position.set(qx, (pierY + gy - 0.7) / 2 + 0.35, qz);
+        post.castShadow = true;
+        attractionsGroup.add(post);
+      }
+    }
+  }
+  // Side rails (posts + top bars) along the pier
+  for (const s of [-1.62, 1.62]) {
+    const [ax, az] = pierPoint(pierStartD + 1, s);
+    const [bx, bz] = pierPoint(pierEndD - 1, s);
+    const a3 = new THREE.Vector3(ax, pierY + 0.92, az);
+    const b3 = new THREE.Vector3(bx, pierY + 0.92, bz);
+    attractionsGroup.add(attrSpan(a3, b3, 0.055, postMat));
+    for (let d = pierStartD + 1; d <= pierEndD - 1; d += 3.4) {
+      const [qx, qz] = pierPoint(d, s);
+      const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.92, 7), postMat);
+      rp.position.set(qx, pierY + 0.46, qz);
+      attractionsGroup.add(rp);
+    }
+  }
+  // Entry steps down to the sand
+  for (let i = 0; i < 3; i++) {
+    const [px, pz] = pierPoint(pierStartD - 0.9 - i * 0.85);
+    attrBox(3.0, 0.16, 0.8, plankMat, px, pierY - 0.28 - i * 0.28, pz, pierYaw);
+  }
+  // Fishing spots at the pier end + bobbers
+  const fishingSpots = [-1.15, 0, 1.15].map((s) => {
+    const [px, pz] = pierPoint(pierEndD - 0.4, s);
+    return [px, pz];
+  });
+  const bobbers = fishingSpots.map(([px, pz], i) => {
+    const [wx, wz] = pierPoint(pierEndD + 2.6, (i - 1) * 1.15);
+    const bob = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), attrMat(0xe03131));
+    const bot = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), attrMat(0xf8f9fa));
+    bob.add(top, bot);
+    bob.position.set(wx, 0.02, wz);
+    bob.userData.dip = 0;
+    attractionsGroup.add(bob);
+    return bob;
+  });
+  // Pier lanterns
+  for (const d of [pierStartD + 5, pierEndD - 2]) {
+    const [px, pz] = pierPoint(d, 1.5);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.1, 7), postMat);
+    pole.position.set(px, pierY + 1.05, pz);
+    attractionsGroup.add(pole);
+    attrBox(0.3, 0.34, 0.3, attrMat(0xffe8a3, { emissive: 0xffd76a, emissiveIntensity: 1.4 }), px, pierY + 2.2, pz);
+  }
+  const pierEndPos = pierPoint(pierEndD - 0.4);
+
+  // --- Picnic grove (east of High School) ---
+  const PICNIC = [-10, 34];
+  const picnicTable = (tx, tz, ry) => {
+    const g = new THREE.Group();
+    g.position.set(tx, getIslandGroundHeight(tx, tz), tz);
+    g.rotation.y = ry;
+    const mk = (w, h, d, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      g.add(m);
+      return m;
+    };
+    mk(2.4, 0.12, 1.1, woodMat, 0, 0.78, 0);
+    mk(2.4, 0.1, 0.34, woodMat, 0, 0.45, 0.88);
+    mk(2.4, 0.1, 0.34, woodMat, 0, 0.45, -0.88);
+    for (const sx of [-0.95, 0.95]) for (const sz of [-0.4, 0.4]) mk(0.12, 0.78, 0.12, darkWoodMat, sx, 0.39, sz);
+    attractionsGroup.add(g);
+  };
+  picnicTable(PICNIC[0] - 3, PICNIC[1], 0.4);
+  picnicTable(PICNIC[0] + 2.5, PICNIC[1] + 2, -0.7);
+  picnicTable(PICNIC[0] - 1, PICNIC[1] + 4.5, 1.2);
+  [[PICNIC[0] - 3.9, PICNIC[1] - 1.2, 0xe03131], [PICNIC[0] + 2.2, PICNIC[1] + 3.4, 0x1971c2]].forEach(([ux, uz, col]) => {
+    const uy = getIslandGroundHeight(ux, uz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.3, 7), darkWoodMat);
+    pole.position.set(ux, uy + 1.15, uz);
+    attractionsGroup.add(pole);
+    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.6, 0.55, 8), attrMat(col));
+    canopy.position.set(ux, uy + 2.2, uz);
+    canopy.castShadow = true;
+    attractionsGroup.add(canopy);
+  });
+
+  // --- Playground: swings + merry-go-round + sandbox (near Happy Home) ---
+  const PLAY = [-52, -8];
+  const playY = getIslandGroundHeight(PLAY[0], PLAY[1]);
+  const steelMat = attrMat(0x868e96, { metalness: 0.55, roughness: 0.45 });
+  const swingGroups = [];
+  {
+    const frame = new THREE.Group();
+    frame.position.set(PLAY[0], playY, PLAY[1]);
+    attractionsGroup.add(frame);
+    for (const sx of [-2.2, 2.2]) {
+      for (const sz of [-0.9, 0.9]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.1, 7), steelMat);
+        leg.position.set(sx, 1.45, sz * 0.55);
+        leg.rotation.x = sz > 0 ? 0.32 : -0.32;
+        frame.add(leg);
+      }
+    }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 4.8, 8), steelMat);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.y = 2.85;
+    frame.add(bar);
+    for (const off of [-1.25, 1.25]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(off, 2.85, 0);
+      for (const cx of [-0.28, 0.28]) {
+        const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.85, 5), steelMat);
+        chain.position.set(cx, -0.92, 0);
+        pivot.add(chain);
+      }
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.09, 0.34), attrMat(0xe03131));
+      seat.position.y = -1.86;
+      seat.castShadow = true;
+      pivot.add(seat);
+      frame.add(pivot);
+      swingGroups.push(pivot);
+    }
+  }
+  const merry = new THREE.Group();
+  merry.position.set(PLAY[0] + 4.6, getIslandGroundHeight(PLAY[0] + 4.6, PLAY[1] + 1.5), PLAY[1] + 1.5);
+  {
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.16, 20), attrMat(0x1971c2));
+    disc.position.y = 0.32;
+    disc.castShadow = true;
+    disc.receiveShadow = true;
+    merry.add(disc);
+    const poleC = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8), steelMat);
+    poleC.position.y = 0.85;
+    merry.add(poleC);
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.85, 6), steelMat);
+      grip.position.set(Math.cos(a) * 1.35, 0.78, Math.sin(a) * 1.35);
+      merry.add(grip);
+    }
+  }
+  attractionsGroup.add(merry);
+  attrBox(3.2, 0.42, 3.2, attrMat(0xe9d8a6, { roughness: 1 }), PLAY[0] - 0.5, playY + 0.21, PLAY[1] + 4.6);
+  attrBox(3.6, 0.5, 0.22, woodMat, PLAY[0] - 0.5, playY + 0.25, PLAY[1] + 3.1);
+  attrBox(3.6, 0.5, 0.22, woodMat, PLAY[0] - 0.5, playY + 0.25, PLAY[1] + 6.1);
+  attrBox(0.22, 0.5, 3.4, woodMat, PLAY[0] - 2.2, playY + 0.25, PLAY[1] + 4.6);
+  attrBox(0.22, 0.5, 3.4, woodMat, PLAY[0] + 1.2, playY + 0.25, PLAY[1] + 4.6);
+
+  // --- Trampoline park (beside the Skate Park) ---
+  const trampolines = [];
+  [[-11.5, -53, 8.5, 0x3b82f6], [-7.5, -57.5, 10.5, 0xe03131], [-12.5, -60, 12.5, 0x2f9e44]].forEach(([tx2, tz2, power, col]) => {
+    const gy = getIslandGroundHeight(tx2, tz2);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.34, 20), attrMat(0x22242e, { roughness: 0.6 }));
+    base.position.set(tx2, gy + 0.17, tz2);
+    base.castShadow = true;
+    base.receiveShadow = true;
+    attractionsGroup.add(base);
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 0.1, 20), attrMat(col, { roughness: 0.45 }));
+    pad.position.set(tx2, gy + 0.36, tz2);
+    attractionsGroup.add(pad);
+    trampolines.push({ x: tx2, z: tz2, r: 1.8, topY: gy + 0.41, power });
+  });
+  let trampToastShown = false;
+
+  // --- Lamp ring around the town ring road ---
+  const lampHeadMat = attrMat(0xfff1c2, { emissive: 0xffdf8a, emissiveIntensity: 1.5 });
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.26;
+    const lx = Math.cos(a) * 24.5;
+    const lz = Math.sin(a) * 24.5;
+    if (obbySystem.isPointInParkClearance(lx, lz) || gamesSystem.isPointInAnyGameClearance(lx, lz)) continue;
+    const ly = getIslandGroundHeight(lx, lz);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.4, 7), attrMat(0x343a40, { metalness: 0.4 }));
+    pole.position.set(lx, ly + 1.7, lz);
+    pole.castShadow = true;
+    attractionsGroup.add(pole);
+    attrBox(0.34, 0.26, 0.34, lampHeadMat, lx, ly + 3.5, lz);
+  }
+
+  // --- Flower patches (instanced stems + coloured heads) ---
+  {
+    const flowerSpots = [];
+    for (let i = 0; i < 260 && flowerSpots.length < 90; i++) {
+      const ang = (i * 2.399963) % (Math.PI * 2);
+      const rr = 27 + ((i * 37) % 95);
+      const fx = Math.cos(ang) * rr;
+      const fz = Math.sin(ang) * rr;
+      if (
+        getIslandInlandMargin(fx, fz) < 5 ||
+        obbySystem.isPointInParkClearance(fx, fz) ||
+        gamesSystem.isPointInAnyGameClearance(fx, fz)
+      ) {
+        continue;
+      }
+      flowerSpots.push([fx, fz, i % 5]);
+    }
+    const dummy = new THREE.Object3D();
+    const stemMesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.04, 0.42, 5), attrMat(0x2f9e44), flowerSpots.length);
+    flowerSpots.forEach(([fx, fz], idx) => {
+      dummy.position.set(fx, getIslandGroundHeight(fx, fz) + 0.21, fz);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      stemMesh.setMatrixAt(idx, dummy.matrix);
+    });
+    attractionsGroup.add(stemMesh);
+    const headCols = [0xff5d8f, 0xffd23f, 0x8ecae6, 0xff9770, 0xc77dff];
+    for (let c = 0; c < 5; c++) {
+      const subset = flowerSpots.filter((s) => s[2] === c);
+      if (!subset.length) continue;
+      const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), attrMat(headCols[c]), subset.length);
+      subset.forEach(([fx, fz], idx) => {
+        dummy.position.set(fx, getIslandGroundHeight(fx, fz) + 0.46, fz);
+        dummy.updateMatrix();
+        heads.setMatrixAt(idx, dummy.matrix);
+      });
+      attractionsGroup.add(heads);
+    }
+  }
+
+  // --- Drifting hot-air balloons ---
+  const makeBalloon = (color) => {
+    const g = new THREE.Group();
+    const envelope = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 16), attrMat(color, { roughness: 0.5 }));
+    envelope.scale.y = 1.15;
+    envelope.position.y = 4.4;
+    envelope.castShadow = true;
+    g.add(envelope);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(3.22, 0.16, 8, 28), attrMat(0xf8f9fa));
+    band.rotation.x = Math.PI / 2;
+    band.position.y = 4.4;
+    g.add(band);
+    const basket = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.5), attrMat(0x9a6a3f));
+    basket.position.y = 0;
+    basket.castShadow = true;
+    g.add(basket);
+    const ropeMat = attrMat(0x343a40);
+    for (const sx of [-0.65, 0.65]) {
+      for (const sz of [-0.65, 0.65]) {
+        const rope = attrSpan(
+          new THREE.Vector3(sx, 0.55, sz),
+          new THREE.Vector3(sx * 1.7, 2.1, sz * 1.7),
+          0.04,
+          ropeMat,
+        );
+        g.add(rope);
+      }
+    }
+    attractionsGroup.add(g);
+    return g;
+  };
+  const balloonCols = [0xef476f, 0x118ab2, 0xffd166, 0x06d6a0, 0x9b5de5];
+  const balloons = [
+    { mesh: makeBalloon(balloonCols[(Math.random() * balloonCols.length) | 0]), r: 98, h: 30, speed: 0.02, phase: Math.random() * 6 },
+    { mesh: makeBalloon(balloonCols[(Math.random() * balloonCols.length) | 0]), r: 63, h: 25, speed: -0.028, phase: Math.random() * 6 },
+    { mesh: makeBalloon(balloonCols[(Math.random() * balloonCols.length) | 0]), r: 44, h: 21, speed: 0.037, phase: Math.random() * 6 },
+  ];
+
+  // --- Confetti celebrations ---
+  const CONF_N = 260;
+  const confPos = new Float32Array(CONF_N * 3);
+  const confVel = new Float32Array(CONF_N * 3);
+  const confCol = new Float32Array(CONF_N * 3);
+  const confGeo = new THREE.BufferGeometry();
+  confGeo.setAttribute("position", new THREE.BufferAttribute(confPos, 3));
+  confGeo.setAttribute("color", new THREE.BufferAttribute(confCol, 3));
+  const confetti = new THREE.Points(
+    confGeo,
+    new THREE.PointsMaterial({ size: 0.18, vertexColors: true, transparent: true, opacity: 0, depthWrite: false }),
+  );
+  confetti.frustumCulled = false;
+  attractionsGroup.add(confetti);
+  let confettiLife = 0;
+  const confPalette = [0xff5d8f, 0xffd23f, 0x4cc9f0, 0x80ed99, 0xc77dff, 0xff9770].map((h) => new THREE.Color(h));
+  const burstConfetti = (x, y, z) => {
+    for (let i = 0; i < CONF_N; i++) {
+      confPos[i * 3] = x + (Math.random() - 0.5) * 1.4;
+      confPos[i * 3 + 1] = y + Math.random() * 0.6;
+      confPos[i * 3 + 2] = z + (Math.random() - 0.5) * 1.4;
+      const a = Math.random() * Math.PI * 2;
+      const out = 1 + Math.random() * 4.5;
+      confVel[i * 3] = Math.cos(a) * out;
+      confVel[i * 3 + 1] = 6 + Math.random() * 7;
+      confVel[i * 3 + 2] = Math.sin(a) * out;
+      const c = confPalette[(Math.random() * confPalette.length) | 0];
+      confCol[i * 3] = c.r;
+      confCol[i * 3 + 1] = c.g;
+      confCol[i * 3 + 2] = c.b;
+    }
+    confGeo.attributes.position.needsUpdate = true;
+    confGeo.attributes.color.needsUpdate = true;
+    confettiLife = 2.8;
+  };
+  const celebrationSpots = [
+    { x: 0, z: 5, msg: "🎉 Plaza party! Confetti everywhere!" },
+    { x: pierEndPos[0], z: pierEndPos[1], msg: "🎉 Pier celebration at Vice Blox Beach!" },
+    { x: CAMP[0], z: CAMP[1], msg: "🎉 Campfire confetti night!" },
+    { x: DANCE[0], z: DANCE[1], msg: "🎉 Dance floor confetti drop!" },
+    { x: -8, z: -56, msg: "🎉 Skate park confetti jam!" },
+  ];
+  let nextCelebrationT = 22 + Math.random() * 25;
+
+  // --- Per-frame attraction behaviour ---
+  const seenAttrSpots = new Set();
+  const toastOnce = (key, dist, maxDist, msg) => {
+    if (!seenAttrSpots.has(key) && dist < maxDist) {
+      seenAttrSpots.add(key);
+      callbacks?.onGameEvent?.(msg);
+    }
+  };
+  const FISH_TABLE = [
+    ["a shiny Boot", 2],
+    ["a Rubber Duck", 8],
+    ["a Sunfish", 6],
+    ["a Rainbow Trout", 12],
+    ["a Golden Koi", 25],
+    ["an Old Sneaker", 1],
+    ["a Pufferfish", 10],
+    ["a Glowing Jellyfish", 18],
+  ];
+  let fishTimer = 0;
+  let fishDelay = 6 + Math.random() * 4;
+  const stepAttractions = (dt, t, px, pz) => {
+    // Campfire life
+    campLight.intensity = 15 + Math.sin(t * 11) * 2.2 + Math.sin(t * 23 + 1.7) * 1.6;
+    fireOuter.scale.set(1, 1 + Math.sin(t * 9) * 0.14, 1);
+    fireOuter.rotation.y += dt * 1.6;
+    fireInner.rotation.y -= dt * 2.2;
+    for (let i = 0; i < EMBER_N; i++) {
+      const ang = emberSeed[i * 2];
+      const rise = ((t * (0.5 + emberSeed[i * 2 + 1] * 0.7) + emberSeed[i * 2 + 1] * 3) % 1) * 2.3;
+      emberPos[i * 3] = CAMP[0] + Math.cos(ang + rise * 0.7) * (0.25 + rise * 0.16);
+      emberPos[i * 3 + 1] = campY + 0.45 + rise;
+      emberPos[i * 3 + 2] = CAMP[1] + Math.sin(ang + rise * 0.7) * (0.25 + rise * 0.16);
+    }
+    emberGeo.attributes.position.needsUpdate = true;
+    // Dance floor glow
+    const danceDist = Math.hypot(px - DANCE[0], pz - DANCE[1]);
+    const shouldDance = danceDist < 9;
+    if (shouldDance !== danceActive) {
+      danceActive = shouldDance;
+      for (const tile of danceTiles) tile.mat.emissiveIntensity = danceActive ? 1.5 : 0.25;
+    }
+    if (danceActive) {
+      for (const tile of danceTiles) {
+        tile.mat.emissive.setHSL((t * 0.22 + tile.phase) % 1, 0.85, 0.52);
+      }
+    }
+    // Playground motion
+    swingGroups[0].rotation.x = Math.sin(t * 1.35) * 0.48;
+    swingGroups[1].rotation.x = Math.sin(t * 1.35 + 2.1) * 0.48;
+    merry.rotation.y += dt * 0.55;
+    // Balloons drift
+    for (const b of balloons) {
+      const a = t * b.speed + b.phase;
+      b.mesh.position.set(Math.cos(a) * b.r, b.h + Math.sin(t * 0.45 + b.phase) * 1.6, Math.sin(a) * b.r);
+      b.mesh.rotation.y = -a + (b.speed > 0 ? 0 : Math.PI);
+    }
+    // Fishing bobbers + catch timer
+    let nearSpot = -1;
+    fishingSpots.forEach(([sx, sz], i) => {
+      if (Math.hypot(px - sx, pz - sz) < 3) nearSpot = i;
+    });
+    bobbers.forEach((bob, i) => {
+      bob.userData.dip *= 0.94;
+      bob.position.y = 0.02 + Math.sin(t * 2.1 + i * 2) * 0.07 - (i === nearSpot ? bob.userData.dip * 0.35 : 0);
+    });
+    if (nearSpot >= 0) {
+      fishTimer += dt;
+      if (fishTimer >= fishDelay) {
+        fishTimer = 0;
+        fishDelay = 6 + Math.random() * 5;
+        bobbers[nearSpot].userData.dip = 1;
+        const [name, coins] = FISH_TABLE[(Math.random() * FISH_TABLE.length) | 0];
+        callbacks?.onGameEvent?.(`🎣 You caught ${name}! (+${coins} coins)`);
+      }
+    } else {
+      fishTimer = 0;
+    }
+    // Confetti bursts + celebrations
+    if (confettiLife > 0) {
+      confettiLife -= dt;
+      confetti.material.opacity = Math.min(0.95, Math.max(0, confettiLife));
+      for (let i = 0; i < CONF_N; i++) {
+        confVel[i * 3 + 1] -= 5.2 * dt;
+        confVel[i * 3] *= 1 - dt * 0.7;
+        confVel[i * 3 + 2] *= 1 - dt * 0.7;
+        confPos[i * 3] += confVel[i * 3] * dt;
+        confPos[i * 3 + 1] += confVel[i * 3 + 1] * dt;
+        confPos[i * 3 + 2] += confVel[i * 3 + 2] * dt;
+      }
+      confGeo.attributes.position.needsUpdate = true;
+    } else {
+      confetti.material.opacity = 0;
+    }
+    if (t > nextCelebrationT) {
+      nextCelebrationT = t + 50 + Math.random() * 55;
+      const spot = celebrationSpots[(Math.random() * celebrationSpots.length) | 0];
+      burstConfetti(spot.x, getIslandGroundHeight(spot.x, spot.z) + 6.5, spot.z);
+      callbacks?.onGameEvent?.(spot.msg);
+    }
+    // First-visit toasts
+    toastOnce("campfire", Math.hypot(px - CAMP[0], pz - CAMP[1]), 6, "🔥 Campfire — grab a seat and warm up!");
+    toastOnce("dance", danceDist, 5, "🕺 Dance floor — bust a move!");
+    toastOnce("pier", Math.hypot(px - pierEndPos[0], pz - pierEndPos[1]), 4.5, "🎣 Fishing pier — hang out at the end to catch fish!");
+    toastOnce("picnic", Math.hypot(px - PICNIC[0], pz - PICNIC[1]), 6, "🧺 Picnic grove — perfect lunch spot!");
+    toastOnce("playground", Math.hypot(px - PLAY[0], pz - PLAY[1]), 6, "🛝 Playground — swings are warmed up!");
+    if (trampToastShown === false && trampolines.some((tp) => Math.hypot(px - tp.x, pz - tp.z) < 2.4)) {
+      trampToastShown = true;
+      callbacks?.onGameEvent?.("🤸 Trampoline park — boing!");
+    }
+  };
+  const attractionsBounceVy = (px, feetY, pz, vy) => {
+    if (vy > 0.8) return 0;
+    for (const tp of trampolines) {
+      if (Math.hypot(px - tp.x, pz - tp.z) < tp.r && feetY <= tp.topY + 0.3 && feetY > tp.topY - 1.4) {
+        return tp.power;
+      }
+    }
+    return 0;
+  };
+  // Walkable tops for pier deck/steps, dance floor and trampoline pads.
+  // One-way step-up tolerance: never pops the player up from underneath.
+  const attractionsSurfaceY = (px, pz, curFeetY) => {
+    let best = -Infinity;
+    {
+      const relX = px - 68;
+      const relZ = pz - 41;
+      const along = relX * pierDir[0] + relZ * pierDir[1];
+      const across = relX * pierPerp[0] + relZ * pierPerp[1];
+      if (Math.abs(across) < 1.75 && along >= pierStartD - 3.6 && along <= pierEndD + 0.4) {
+        let surfY = pierY + 0.09;
+        if (along < pierStartD) {
+          const t = Math.max(0, Math.min(1, (along - (pierStartD - 3.6)) / 3.6));
+          surfY = 0.12 + (pierY + 0.09 - 0.12) * t;
+        }
+        if (curFeetY >= surfY - 0.6) best = Math.max(best, surfY);
+      }
+    }
+    if (Math.abs(px - DANCE[0]) < 3.15 && Math.abs(pz - DANCE[1]) < 3.15) {
+      const surfY = danceY + 0.14;
+      if (curFeetY >= surfY - 0.6) best = Math.max(best, surfY);
+    }
+    for (const tp of trampolines) {
+      if (Math.hypot(px - tp.x, pz - tp.z) < tp.r && curFeetY >= tp.topY - 0.6) {
+        best = Math.max(best, tp.topY);
+      }
+    }
+    return best;
+  };
 
   // Shared voxel prototypes for the 6 path styles
   const flagstoneProtos = [0, 1, 2].map((variant) => {
@@ -5223,6 +5836,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
   function getWalkSurfaceHeight(px, pz, curFeetY) {
     let bestY = getIslandGroundHeight(px, pz);
+    bestY = Math.max(bestY, attractionsSurfaceY(px, pz, curFeetY));
     for (const ent of creationEntities.values()) {
       if (!isSkateHalfpipeEntity(ent)) continue;
       const spec = getSkateHalfpipeSpec(ent);
@@ -8135,6 +8749,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             onToast: (msg) => callbacks.onGameEvent?.(msg),
             onReward: (_amt, msg) => callbacks.onGameEvent?.(msg),
           });
+          stepAttractions(dt, t, fp.x, fp.z);
           fp.jumpMult = gamesRes.jumpMult || 1.0;
 
           const respawnPos = obbyRes.killed || obbyRes.warpedToStart ? obbyRes.respawnPos : gamesRes.respawnPos;
@@ -8163,6 +8778,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
 
             if (obbyRes.bounceVy > 0) {
               fp.jumpVy = obbyRes.bounceVy;
+              fp.coyoteTimer = 0;
+            }
+
+            const trampVy = attractionsBounceVy(fp.x, fp.feetY, fp.z, fp.jumpVy);
+            if (trampVy > 0) {
+              fp.jumpVy = trampVy;
               fp.coyoteTimer = 0;
             }
 
