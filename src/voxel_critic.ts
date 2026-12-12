@@ -1,5 +1,5 @@
 import zlib from "node:zlib";
-import { callGeminiWithFallbacks } from "./gemini_models";
+import { callAiWithFallbacks } from "./ai_models";
 import { sanitizePlainText } from "./security";
 import type { VoxelBlueprint } from "./types";
 import { rasterizeCompleteBlueprint, VOX_PALETTE } from "./voxel_dsl";
@@ -752,7 +752,7 @@ export async function reviewBlueprintWithCritic(opts: {
       ? [{ mimeType: opts.userImageMimeType, data: opts.userImageBase64 }]
       : undefined;
 
-  const res = await callGeminiWithFallbacks({
+  const res = await callAiWithFallbacks({
     apiKey: opts.apiKey,
     mode: "critic",
     hydrogenModel: opts.hydrogenModel,

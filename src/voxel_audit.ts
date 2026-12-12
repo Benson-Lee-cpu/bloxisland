@@ -441,9 +441,9 @@ export function auditBlueprintOverlaps(bp: VoxelBlueprint): BlueprintAuditReport
 }
 
 /**
- * Formats a concise diagnostic summary for Gemini 4 Argon when self-repairing a draft blueprint.
+ * Formats a concise diagnostic summary for the AI model when self-repairing a draft blueprint.
  */
-export function formatAuditFeedbackForArgon(report: BlueprintAuditReport): string {
+export function formatAuditFeedback(report: BlueprintAuditReport): string {
   if (report.clean) return "";
   const lines: string[] = [];
   for (const pr of report.partReports) {
@@ -1193,7 +1193,7 @@ function polylineIntersectsCurveInterior(
 
 /**
  * Pure 2D geometric crossing detector for roads & trails (evaluates actual Catmull-Rom curves).
- * Used both by the Argon Director world summary and by `/api/audit` verification.
+ * Used both by the Director world summary and by `/api/audit` verification.
  */
 export function detectPathCrossings(paths: WorldPath[]): {
   count: number;

@@ -2,7 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 export interface AppEnv {
+  /** Resolved AI API key (AI_API_KEY, falling back to legacy GEMINI_API_KEY). */
   GEMINI_API_KEY?: string;
+  AI_API_KEY?: string;
+  /** OpenAI-compatible API base URL (default: THU gateway, see DEFAULT_OPENAI_BASE_URL). */
+  AI_BASE_URL?: string;
   CREATOR_HMAC_SECRET?: string;
   HYDROGEN_MODEL?: string;
   HYDROGEN_MODELS?: string;
@@ -12,13 +16,13 @@ export interface AppEnv {
   WORLD_STATE_PATH?: string;
 }
 
-// Default models are real, publicly available Gemini models. The optional
-// "Hydrogen" family is only used when a hydrogen-* model is explicitly
-// configured via env or discovered in the API key's model catalog — there
-// is no bogus hardcoded probe list that wastes time on 404s.
-export const DEFAULT_PRIMARY_MODEL = "gemini-2.5-pro";
-export const DEFAULT_FALLBACK_MODEL = "gemini-2.5-flash";
-export const DEFAULT_MINIGAME_MODEL = "gemini-2.5-flash-lite";
+// The server speaks the OpenAI-compatible chat-completions protocol only.
+// Defaults match the THU gateway (https://api.ithu.tw/v1) model ids;
+// override via ARGON_MODEL / FALLBACK_MODEL / MINIGAME_MODEL env vars.
+export const DEFAULT_PRIMARY_MODEL = "coder";
+export const DEFAULT_FALLBACK_MODEL = "vibe";
+export const DEFAULT_MINIGAME_MODEL = "vibe";
+export const DEFAULT_AI_BASE_URL = "https://api.ithu.tw/v1";
 
 let envFilesLoaded = false;
 
@@ -75,12 +79,21 @@ function sanitizeSecretApiKey(raw?: string | null): string {
 
 export function resolveRuntimeEnv(): AppEnv {
   loadEnvFilesOnce();
-  const resolvedApiKey = sanitizeSecretApiKey(process.env.GEMINI_API_KEY);
+  const resolvedApiKey = sanitizeSecretApiKey(
+    process.env.AI_API_KEY?.trim() || process.env.GEMINI_API_KEY,
+  );
+  const baseUrl = (
+    process.env.AI_BASE_URL?.trim() ||
+    process.env.OPENAI_BASE_URL?.trim() ||
+    DEFAULT_AI_BASE_URL
+  ).replace(/\/+$/, "");
 
   return {
     GEMINI_API_KEY: resolvedApiKey || undefined,
+    AI_API_KEY: resolvedApiKey || undefined,
+    AI_BASE_URL: baseUrl,
     CREATOR_HMAC_SECRET: process.env.CREATOR_HMAC_SECRET?.trim() || undefined,
-    // Legacy env names kept for compatibility; empty = rely on API catalog discovery.
+    // Legacy env names kept for compatibility (treated as extra model ids).
     HYDROGEN_MODEL: process.env.HYDROGEN_MODEL?.trim() || undefined,
     HYDROGEN_MODELS: process.env.HYDROGEN_MODELS?.trim() || undefined,
     ARGON_MODEL: process.env.ARGON_MODEL?.trim() || DEFAULT_PRIMARY_MODEL,

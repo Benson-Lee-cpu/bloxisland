@@ -7,12 +7,12 @@ import {
   approveSculptedCreationWithOrchestrator,
   buildInitialIntegration,
   CITY_SIGN_POS,
-  integrateCreationWithArgon,
+  integrateCreation,
   needsMobilityAmendment,
-  weaveWorldCronWithArgon,
+  weaveWorldCron,
   type WorldPatch,
-} from "./argon_director";
-import { sculptWithArgon } from "./argon_sculptor";
+} from "./director";
+import { sculptCreation } from "./sculptor";
 import {
   checkIslandContentPolicy,
   DISALLOWED_CREATION_IDS,
@@ -30,7 +30,7 @@ import {
   estimateRemainingBuildMs,
   summarizeTelemetryStats,
 } from "./eta_estimator";
-import { buildGeminiModelCascade } from "./gemini_models";
+import { buildModelCascade } from "./ai_models";
 import {
   formatDayKeyInTz,
   redactSecrets,
@@ -772,7 +772,7 @@ export class WorldStore {
       .map((j) => toDiag(j, "done"));
 
     return {
-      modelCascade: buildGeminiModelCascade({
+      modelCascade: buildModelCascade({
         mode: "sculpt",
         hydrogenModel: this.env.HYDROGEN_MODEL,
         hydrogenModels: this.env.HYDROGEN_MODELS,
@@ -1228,7 +1228,7 @@ export class WorldStore {
       if (!apiKey) {
         job.status = "failed";
         job.finishedAt = Date.now();
-        job.errorMsg = "Sculpting service requires GEMINI_API_KEY.";
+        job.errorMsg = "Sculpting service requires AI_API_KEY.";
         job.imageBase64 = null;
         this.broadcastQueueTick();
         return;
@@ -1276,11 +1276,11 @@ export class WorldStore {
         return;
       }
 
-      // Step 2: Sculpt with Gemini 4 Hydrogen cascade
+      // Step 2: Sculpt with the model cascade
       job.phase = "sculpting";
       this.broadcastQueueTick();
 
-      const sculpted = await sculptWithArgon(
+      const sculpted = await sculptCreation(
         {
           prompt: job.prompt,
           imageBase64: job.imageBase64 ?? undefined,
@@ -1850,7 +1850,7 @@ export class WorldStore {
         this.integrationQueue.delete(nextId);
 
         try {
-          const patch = await integrateCreationWithArgon(
+          const patch = await integrateCreation(
             this.readBaseWorld(),
             nextId,
             apiKey,
@@ -2018,7 +2018,7 @@ export class WorldStore {
     }
 
     try {
-      const patch = await weaveWorldCronWithArgon(
+      const patch = await weaveWorldCron(
         world,
         apiKey,
         this.env.ARGON_MODEL,

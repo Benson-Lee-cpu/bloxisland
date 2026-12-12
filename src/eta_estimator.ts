@@ -2,14 +2,14 @@
  * Adaptive Build Telemetry & Survival-Conditional ETA Micro-Engine
  *
  * Learns from real completed Bloxville builds persisted in the world-state JSON (`telemetry`),
- * stratified by prompt/image complexity and recency-weighted so recent Gemini API speed shifts
+ * stratified by prompt/image complexity and recency-weighted so recent gateway latency shifts
  * adapt within a few builds.
  *
  * Eliminates early countdown stalls via two mechanisms:
  *  1. Initial estimates blend EWMA mean + rolling P75 (`0.38 * mean + 0.62 * p75`), so ~75% of
  *     builds finish at or ahead of the initial timer rather than half of builds overrunning.
  *  2. Live remaining time uses a C1-continuous Generalized Pareto (Lomax) survival tail calibrated
- *     to empirical P90 + real-time phase transitions when Argon enters Round-2 refinement.
+ *     to empirical P90 + real-time phase transitions when the sculptor enters Round-2 refinement.
  */
 
 export type BuildComplexityBucket = "compact" | "standard" | "complex";

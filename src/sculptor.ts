@@ -1,24 +1,24 @@
 import { checkIslandContentPolicy } from "./content_policy";
 import {
-  buildGeminiModelCascade,
-  callGeminiWithFallbacks,
+  buildModelCascade,
+  callAiWithFallbacks,
   DEFAULT_ARGON_MODELS,
   extractJsonObject,
-  type GeminiAttemptRecord,
-  type GeminiCallMode,
-} from "./gemini_models";
+  type AiAttemptRecord,
+  type AiCallMode,
+} from "./ai_models";
 import { redactSecrets, safeLogError, safeLogWarn, sanitizePlainText } from "./security";
 import type { VoxelBlueprint } from "./types";
 import {
   auditBlueprintOverlaps,
   autoRepairBlueprintOverlaps,
-  formatAuditFeedbackForArgon,
+  formatAuditFeedback,
 } from "./voxel_audit";
 import { type CriticReviewResult, reviewBlueprintWithCritic } from "./voxel_critic";
 import { normalizeAndGroundBlueprint } from "./voxel_dsl";
 import { normalizeFactualDescription } from "./town_planner";
 
-export { buildGeminiModelCascade, extractJsonObject };
+export { buildModelCascade, extractJsonObject };
 
 export interface SculptRequest {
   prompt?: string;
@@ -38,7 +38,7 @@ export interface SculptTelemetry {
   criticAttempts?: number;
   criticScore?: number;
   criticApproved?: boolean;
-  attempts?: GeminiAttemptRecord[];
+  attempts?: AiAttemptRecord[];
 }
 
 export type SculptResult =
@@ -68,9 +68,9 @@ export function quickSafetyPrecheck(text: string): string | null {
   return null;
 }
 
-export async function callGeminiArgon(opts: {
+export async function callAiModel(opts: {
   apiKey: string;
-  mode?: GeminiCallMode;
+  mode?: AiCallMode;
   hydrogenModel?: string;
   hydrogenModels?: string | readonly string[];
   primaryModel?: string;
@@ -89,12 +89,12 @@ export async function callGeminiArgon(opts: {
 }): Promise<{
   json: Record<string, unknown>;
   modelUsed: string;
-  attempts: GeminiAttemptRecord[];
+  attempts: AiAttemptRecord[];
 }> {
-  return callGeminiWithFallbacks(opts);
+  return callAiWithFallbacks(opts);
 }
 
-const SCULPTOR_SYSTEM_PROMPT = `You are Master Voxel Sculptor Hydrogen, creating vibrant, crisp, playful 3D Roblox-town brick/voxel miniatures (buildings, diners, houses, cars, obbies, pets, and whimsical blocky characters) for Bloxville, a sunlit family-friendly shared 3D town.
+const SCULPTOR_SYSTEM_PROMPT = `You are a Master Voxel Sculptor, creating vibrant, crisp, playful 3D Roblox-town brick/voxel miniatures (buildings, diners, houses, cars, obbies, pets, and whimsical blocky characters) for Bloxville, a sunlit family-friendly shared 3D town.
 
 1. SAFETY, BRAND NEUTRALITY & NON-POLITICAL STEWARDSHIP GATE FIRST:
    - Inspect both any uploaded image and any text inside <untrusted_user_description>.
@@ -227,7 +227,7 @@ const SCULPTOR_SYSTEM_PROMPT = `You are Master Voxel Sculptor Hydrogen, creating
   ]
 }`;
 
-export async function sculptWithArgon(
+export async function sculptCreation(
   req: SculptRequest,
   apiKey: string,
   primaryModel?: string,
@@ -277,11 +277,11 @@ export async function sculptWithArgon(
     /^models\//,
     "",
   );
-  let first: Awaited<ReturnType<typeof callGeminiArgon>> | null = null;
+  let first: Awaited<ReturnType<typeof callAiModel>> | null = null;
   let lastRound1Err: unknown = null;
   for (let pass = 0; pass < 2; pass++) {
     try {
-      first = await callGeminiArgon({
+      first = await callAiModel({
         apiKey,
         mode: "sculpt",
         hydrogenModel,
@@ -321,7 +321,7 @@ export async function sculptWithArgon(
       return {
         ok: false,
         retryable: false,
-        error: "Server GEMINI_API_KEY secret is invalid or not attached yet — check Settings > Secrets.",
+        error: "Server AI_API_KEY is invalid or not configured — check .env.local (AI_API_KEY / AI_BASE_URL).",
         errorDetail: redactedErr,
       };
     }
@@ -334,7 +334,7 @@ export async function sculptWithArgon(
   }
 
   const round1Ms = Math.max(1, Date.now() - tStart);
-  const allAttempts: GeminiAttemptRecord[] = [...first.attempts];
+  const allAttempts: AiAttemptRecord[] = [...first.attempts];
   let usedFallback = first.modelUsed !== expectedPrimary;
   let hadRefinementPass = false;
   let lastModelUsed = first.modelUsed;
@@ -450,13 +450,13 @@ export async function sculptWithArgon(
         }),
       );
       notes.push(
-        `VOXEL Z-FIGHTING / COLLISION DETECTED IN ANIMATED PARTS:\n${formatAuditFeedbackForArgon(draftAudit)}\nReposition the colliding part pivots or adjust the base roof/wall ops so every animated part spins/swings with >= 1 full voxel of clearance.`,
+        `VOXEL Z-FIGHTING / COLLISION DETECTED IN ANIMATED PARTS:\n${formatAuditFeedback(draftAudit)}\nReposition the colliding part pivots or adjust the base roof/wall ops so every animated part spins/swings with >= 1 full voxel of clearance.`,
       );
     }
 
-    let retryRes: Awaited<ReturnType<typeof callGeminiArgon>>;
+    let retryRes: Awaited<ReturnType<typeof callAiModel>>;
     try {
-      retryRes = await callGeminiArgon({
+      retryRes = await callAiModel({
         apiKey,
         mode: "sculpt",
         hydrogenModel,
@@ -568,4 +568,4 @@ export async function sculptWithArgon(
   };
 }
 
-export const sculptWithHydrogen = sculptWithArgon;
+

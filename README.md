@@ -4,8 +4,8 @@ A multiplayer 3D voxel town (Three.js + TypeScript server) with enterable
 buildings, drivable cars/boats/a plane, playable Roblox-style mini-games
 (Mega Obby, Pet Simulator 99, DOORS, Disaster Survival, Blox Fruits),
 customizable blocky avatars, NPC villagers — and AI building: describe a
-creation (or upload a photo) and Gemini sculpts it into the shared world
-in real time.
+creation (or upload a photo) and an AI model sculpts it into the shared
+world in real time.
 
 ## Run locally
 
@@ -18,13 +18,24 @@ npm run dev        # http://localhost:3000
 
 ### Optional: enable AI building
 
-Copy `.env.example` to `.env.local` and set `GEMINI_API_KEY`. The server
-loads `.env.local` automatically. Without a key, everything except AI
-building works (the Build button surfaces a clear error).
+The server uses an **OpenAI-compatible** chat-completions gateway.
+Copy `.env.example` to `.env.local` and set:
 
-Model defaults (`gemini-2.5-pro` primary, `gemini-2.5-flash` fallback,
-`gemini-2.5-flash-lite` for the mini-game opponent) can be overridden via
-`ARGON_MODEL` / `FALLBACK_MODEL` / `MINIGAME_MODEL` — see `.env.example`.
+```bash
+AI_API_KEY=...                          # your gateway key (never paste it in chat)
+AI_BASE_URL=https://api.ithu.tw/v1      # THU gateway (default); or https://api.openai.com/v1
+```
+
+The server loads `.env.local` automatically, discovers available models
+from the gateway's `/models` catalog, and cascades primary → fallback →
+discovered models with health-based ordering. Without a key, everything
+except AI building works (the Build button surfaces a clear error).
+
+Model defaults for the THU gateway are `coder` (primary), `vibe`
+(fallback and mini-game opponent); override via `ARGON_MODEL` /
+`FALLBACK_MODEL` / `MINIGAME_MODEL` — see `.env.example`. Photo-based
+building needs a vision-capable model in the cascade (THU:
+`nemotron-3.5-super-vl`).
 
 World state persists to `./data/world-state.json` (override with
 `WORLD_STATE_PATH`).
@@ -54,5 +65,6 @@ World state persists to `./data/world-state.json` (override with
 - `index.html` + `public/styles.css` — HUD / UI chrome
 - `client/` — vanilla-JS Three.js frontend (world engine + game systems)
 - `server.ts` — HTTP/API/WebSocket server
-- `src/` — TypeScript server: world store, Gemini sculpt pipeline
-  (director → sculptor → critic → audit), multiplayer hub
+- `src/` — TypeScript server: world store, AI sculpt pipeline
+  (director → sculptor → critic → audit), OpenAI-compatible model
+  cascade (`src/ai_models.ts`), multiplayer hub

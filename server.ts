@@ -7,7 +7,7 @@ import { createServer as createViteServer } from "vite";
 import { checkIslandContentPolicy } from "./src/content_policy";
 import { type AppEnv, resolveRuntimeEnv } from "./src/env_types";
 import { resolveWorldLiveFeeds } from "./src/live_feeds";
-import { chooseMoveWithGeminiFlashLite, validateMinigameRequest } from "./src/minigame_ai";
+import { chooseMoveWithAi, validateMinigameRequest } from "./src/minigame_ai";
 import { MultiplayerHub } from "./src/multiplayer_hub";
 import {
   buildSecurityHeaders,
@@ -358,7 +358,7 @@ export async function startServer(customPort?: number) {
         if (!apiKey) {
           return jsonResponse(
             request,
-            { ok: false, error: "Gemini opponent is temporarily unavailable." },
+            { ok: false, error: "AI opponent is temporarily unavailable." },
             503,
           );
         }
@@ -378,7 +378,7 @@ export async function startServer(customPort?: number) {
         if (!validated.ok) {
           return jsonResponse(request, { ok: false, error: validated.error }, 400);
         }
-        const result = await chooseMoveWithGeminiFlashLite({
+        const result = await chooseMoveWithAi({
           apiKey,
           configuredModel: env.MINIGAME_MODEL,
           req: validated.req,
@@ -399,7 +399,7 @@ export async function startServer(customPort?: number) {
         if (!apiKey) {
           return jsonResponse(
             request,
-            { ok: false, error: "Sculpting service requires GEMINI_API_KEY." },
+            { ok: false, error: "Sculpting service requires AI_API_KEY." },
             503,
           );
         }
