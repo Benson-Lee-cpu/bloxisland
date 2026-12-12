@@ -1422,6 +1422,22 @@ closeBuilderBtn.addEventListener("click", () => {
 });
 
 window.addEventListener("keydown", (e) => {
+  if (e.key === "`" || e.code === "Backquote") {
+    const t = e.target;
+    const typing =
+      t instanceof HTMLInputElement ||
+      t instanceof HTMLTextAreaElement ||
+      (t instanceof HTMLElement && t.isContentEditable);
+    if (!typing && !avatarDialog?.open) {
+      e.preventDefault();
+      document.body.classList.toggle("photo-mode");
+    }
+    return;
+  }
+  if (e.key === "Escape" && document.body.classList.contains("photo-mode")) {
+    document.body.classList.remove("photo-mode");
+    return;
+  }
   if (e.key === "Escape") {
     if (
       characterBuilder?.isOpen?.() ||

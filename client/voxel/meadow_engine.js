@@ -3679,6 +3679,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           const { halfX, halfZ } = ent._camTightBox;
           consider(segObbHit(ent.x, ent.z, ent.yaw || 0, halfX, halfZ));
         }
+        // Static creation props (hoop poles, crates, statues…): same OBB
+        // test as buildings. Moving kinds (vehicles/creatures) are skipped.
+        for (let i = 0; i < cachedAllEntities.length; i++) {
+          const ent = cachedAllEntities[i];
+          if (ent.data?.category !== "prop") continue;
+          if (desiredCamY > (ent.y || 0) + (ent.topY ?? 4) + 0.3) continue;
+          if (!ent._camTightBox) ent._camTightBox = getBuildingTightBox(ent, 0.85);
+          const { halfX, halfZ } = ent._camTightBox;
+          consider(segObbHit(ent.x, ent.z, ent.yaw || 0, halfX, halfZ));
+        }
         // Sandbox static colliders: landmark props, weather tower, pizza place...
         const scColliders = physicsSandbox.getStaticColliders?.() || [];
         for (let i = 0; i < scColliders.length; i++) {

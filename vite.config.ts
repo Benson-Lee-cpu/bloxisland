@@ -10,16 +10,21 @@ export default defineConfig({
     outDir: "dist",
     target: "es2022",
     emptyOutDir: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        // Split the Three.js vendor bundle into its own chunk so app-code
-        // iterations can reuse the long-lived cached vendor file.
-        // (Rolldown expects manualChunks as a function, not an object map.)
-        manualChunks(id: string) {
-          if (id.includes("node_modules/three") || id.includes("node_modules\\three")) {
-            return "three";
-          }
-          return undefined;
+        // Rolldown code splitting: three.js vendor gets its own long-lived
+        // cached chunk; the voxel game-systems (vehicles, games, weapons,
+        // audio…) form a second chunk so neither file dominates probing.
+        codeSplitting: {
+          groups: [
+            { name: "three", test: /node_modules[\/\\]three[\/\\]/ },
+            {
+              name: "game-systems",
+              // audio/huss/interactive are dynamically imported (lazy) and
+              // must stay out of this eager chunk.
+              test: /client[\/\\]voxel[\/\\](?!meadow_engine\.js|vox\.js|island_geo\.js|sky_dome\.js|signboard\.js|vehicle_physics\.js|audio_engine\.js|huss_scene\.js|interactive_games\.js)/,
+            },
+          ],
         },
       },
     },

@@ -2618,3 +2618,25 @@ body[data-og-capture="1"] .blox-phone,
 body[data-og-capture="1"] .wanted-hud {
   display: none !important;
 }
+
+/* Photo mode (` key): hide every HUD chrome element for clean captures.
+   Press ` again or Esc to restore. */
+body.photo-mode .town-bar,
+body.photo-mode .cam-controls,
+body.photo-mode .zone-home-row,
+body.photo-mode .minimap-wrap,
+body.photo-mode .bottom-dock,
+body.photo-mode .vehicle-hud,
+body.photo-mode .obby-hud,
+body.photo-mode .weapon-hud,
+body.photo-mode .weapon-crosshair,
+body.photo-mode .huss-caption,
+body.photo-mode .hover-card,
+body.photo-mode .weave-toast,
+body.photo-mode .walk-esc-hint,
+body.photo-mode .walk-joystick,
+body.photo-mode .walk-jump-btn,
+body.photo-mode .interact-prompt,
+body.photo-mode .blox-phone {
+  display: none !important;
+}
