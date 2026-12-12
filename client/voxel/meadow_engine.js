@@ -4295,6 +4295,81 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   attractionsGroup.add(moonGroup);
   const MOON_DIR = new THREE.Vector3(-56, 52, -64).normalize();
   let nightSkyTick = 0;
+  // Meteors: occasional additive streaks across the night dome
+  const meteorGroup = new THREE.Group();
+  attractionsGroup.add(meteorGroup);
+  const METEOR_TRAIL = 12;
+  const meteorHeadPos = new Float32Array(3 * 3);
+  const meteorHeadCol = new Float32Array(3 * 3);
+  const meteorHeadGeo = new THREE.BufferGeometry();
+  meteorHeadGeo.setAttribute("position", new THREE.BufferAttribute(meteorHeadPos, 3).setUsage(THREE.DynamicDrawUsage));
+  meteorHeadGeo.setAttribute("color", new THREE.BufferAttribute(meteorHeadCol, 3).setUsage(THREE.DynamicDrawUsage));
+  const meteorHeads = new THREE.Points(
+    meteorHeadGeo,
+    new THREE.PointsMaterial({
+      size: 9,
+      sizeAttenuation: false,
+      vertexColors: true,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    }),
+  );
+  meteorHeads.frustumCulled = false;
+  meteorGroup.add(meteorHeads);
+  const meteors = [];
+  for (let i = 0; i < 3; i++) {
+    const trailPos = new Float32Array(METEOR_TRAIL * 3);
+    const trailCol = new Float32Array(METEOR_TRAIL * 3);
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute("position", new THREE.BufferAttribute(trailPos, 3).setUsage(THREE.DynamicDrawUsage));
+    trailGeo.setAttribute("color", new THREE.BufferAttribute(trailCol, 3).setUsage(THREE.DynamicDrawUsage));
+    const line = new THREE.Line(
+      trailGeo,
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        fog: false,
+      }),
+    );
+    line.frustumCulled = false;
+    line.visible = false;
+    meteorGroup.add(line);
+    meteors.push({
+      active: false,
+      life: 0,
+      maxLife: 1,
+      pos: new THREE.Vector3(),
+      vel: new THREE.Vector3(),
+      hist: [],
+      line,
+      trailPos,
+      trailCol,
+      trailGeo,
+    });
+  }
+  let meteorTimer = 1.2;
+  const spawnMeteor = (m) => {
+    // Bias spawns toward where the player is looking so stargazers see them
+    const fwdAz = Math.atan2(-Math.cos(fp.yaw), -Math.sin(fp.yaw));
+    const az = fwdAz + (Math.random() - 0.5) * 1.7;
+    const el = 0.42 + Math.random() * 0.3;
+    const r = 385;
+    m.pos.set(Math.cos(el) * Math.cos(az) * r, Math.sin(el) * r, Math.cos(el) * Math.sin(az) * r);
+    const dirSign = Math.random() < 0.5 ? 1 : -1;
+    m.vel
+      .set(-Math.sin(az) * dirSign, -0.5, Math.cos(az) * dirSign)
+      .normalize()
+      .multiplyScalar(115 + Math.random() * 45);
+    m.maxLife = 3.2 + Math.random() * 1.2;
+    m.life = m.maxLife;
+    m.hist.length = 0;
+    m.active = true;
+    m.line.visible = true;
+  };
   const stepNightSky = (dt, t) => {
     const nightMix = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;
     starfield.position.set(fp.x, 0, fp.z);
@@ -4308,7 +4383,66 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     nightSkyTick = (nightSkyTick + 1) % 30;
     if (nightSkyTick === 0) {
       const hudEl = document.getElementById("obby-hud");
-      if (hudEl) hudEl.dataset.nightMix = nightMix.toFixed(2);
+      if (hudEl) {
+        hudEl.dataset.nightMix = nightMix.toFixed(2);
+        hudEl.dataset.meteor = String(meteors.filter((m) => m.active).length);
+        const act = meteors.find((m) => m.active);
+        hudEl.dataset.meteorAz = act
+          ? String(Math.round((((Math.atan2(act.pos.z, act.pos.x) * 180) / Math.PI) % 360 + 360) % 360))
+          : "";
+      }
+    }
+    // Meteor streaks (only when the sky is dark enough)
+    meteorGroup.position.set(fp.x, 0, fp.z);
+    meteorTimer -= dt;
+    if (nightMix > 0.45 && meteorTimer <= 0) {
+      const free = meteors.find((mm) => !mm.active);
+      if (free) spawnMeteor(free);
+      meteorTimer = 5 + Math.random() * 13;
+    }
+    let headsDirty = false;
+    meteors.forEach((m, mi) => {
+      if (!m.active) {
+        meteorHeadPos[mi * 3 + 1] = -999;
+        return;
+      }
+      m.life -= dt;
+      if (m.life <= 0) {
+        m.active = false;
+        m.line.visible = false;
+        meteorHeadPos[mi * 3 + 1] = -999;
+        headsDirty = true;
+        return;
+      }
+      m.pos.addScaledVector(m.vel, dt);
+      m.hist.push(m.pos.x, m.pos.y, m.pos.z);
+      while (m.hist.length > METEOR_TRAIL * 3) m.hist.splice(0, 3);
+      const age = m.maxLife - m.life;
+      const fade = Math.max(0, Math.min(1, Math.min(age / 0.25, m.life / 0.5)));
+      const n = Math.min(METEOR_TRAIL, Math.floor(m.hist.length / 3));
+      for (let i = 0; i < METEOR_TRAIL; i++) {
+        const hi = Math.max(0, n - 1 - i);
+        m.trailPos[i * 3] = m.hist[hi * 3] ?? m.pos.x;
+        m.trailPos[i * 3 + 1] = m.hist[hi * 3 + 1] ?? m.pos.y;
+        m.trailPos[i * 3 + 2] = m.hist[hi * 3 + 2] ?? m.pos.z;
+        const b = fade * (1 - (i / METEOR_TRAIL) * 0.82);
+        m.trailCol[i * 3] = 1.25 * b;
+        m.trailCol[i * 3 + 1] = 1.4 * b;
+        m.trailCol[i * 3 + 2] = 1.65 * b;
+      }
+      m.trailGeo.attributes.position.needsUpdate = true;
+      m.trailGeo.attributes.color.needsUpdate = true;
+      meteorHeadPos[mi * 3] = m.pos.x;
+      meteorHeadPos[mi * 3 + 1] = m.pos.y;
+      meteorHeadPos[mi * 3 + 2] = m.pos.z;
+      meteorHeadCol[mi * 3] = 1.2 * fade;
+      meteorHeadCol[mi * 3 + 1] = 1.3 * fade;
+      meteorHeadCol[mi * 3 + 2] = 1.5 * fade;
+      headsDirty = true;
+    });
+    if (headsDirty) {
+      meteorHeadGeo.attributes.position.needsUpdate = true;
+      meteorHeadGeo.attributes.color.needsUpdate = true;
     }
   };
 
