@@ -116,6 +116,7 @@ const obbyStageBadge = document.getElementById("obby-stage-badge");
 const obbyStageName = document.getElementById("obby-stage-name");
 const obbyRespawnBtn = document.getElementById("obby-respawn-btn");
 const obbyResetBtn = document.getElementById("obby-reset-btn");
+const obbyStageDotsEl = document.getElementById("obby-stage-dots");
 const gameHud = document.getElementById("game-hud");
 const gameHudBadge = document.getElementById("game-hud-badge");
 const gameHudSub = document.getElementById("game-hud-sub");
@@ -495,6 +496,11 @@ engine = createMeadowWorldEngine(
       }
       if (obbyStageName && state?.stageName) {
         obbyStageName.textContent = state.stageName;
+      }
+      if (obbyStageDotsEl && state) {
+        obbyStageDotsEl.querySelectorAll(".obby-stage-dot").forEach((dot) => {
+          dot.classList.toggle("is-active", Number(dot.dataset.stage) === state.stage);
+        });
       }
     },
     onObbyEvent(ev) {
@@ -1986,6 +1992,23 @@ obbyRespawnBtn?.addEventListener("click", () => {
   const sp = engine?.respawnAtObbyCheckpoint?.();
   if (sp) showToast(`Respawned at Stage ${sp.stage}`, 1800);
 });
+
+if (obbyStageDotsEl) {
+  for (let n = 1; n <= 7; n++) {
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.className = "obby-stage-dot";
+    dot.dataset.stage = String(n);
+    dot.textContent = String(n);
+    dot.title = `Jump to Stage ${n}`;
+    dot.setAttribute("aria-label", `Jump to Obby Stage ${n}`);
+    dot.addEventListener("click", () => {
+      const sp = engine?.teleportToObby?.(n);
+      if (sp) showToast(`Jumped to Stage ${n}`, 1600);
+    });
+    obbyStageDotsEl.appendChild(dot);
+  }
+}
 
 obbyResetBtn?.addEventListener("click", () => {
   engine?.resetObbyCourse?.();

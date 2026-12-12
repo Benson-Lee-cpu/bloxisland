@@ -1152,6 +1152,31 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
     };
   }
 
+  // Stage-select jump: set currentStage (and checkpoint visuals) directly.
+  // Returns the spawn for the target stage. Landing on stage 7 via jump
+  // counts as a win (confetti + won flag), mirroring pad activation.
+  function jumpToStage(n) {
+    const target = Math.max(1, Math.min(7, (n | 0) || 1));
+    currentStage = target;
+    for (const cp of checkpoints) {
+      cp.activated = cp.stage <= target;
+      const col = cp.stage === 7 ? "#ffd23f" : cp.activated ? "#34c759" : "#ff453a";
+      cp.flagMat.color.set(col);
+      cp.flagMat.emissive.set(col);
+      cp.beaconMat.color.set(col);
+      cp.beaconMat.emissive.set(col);
+    }
+    if (target === 7) {
+      if (!won) {
+        won = true;
+        burstConfetti(0, 14.3, 103.5);
+      }
+    } else {
+      won = false;
+    }
+    return getCheckpointSpawn(target);
+  }
+
   function resetToStart() {
     currentStage = 1;
     won = false;
@@ -1507,7 +1532,10 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
     update,
     stepPlayer,
     getPlatforms: () => platforms,
+    getSweepers: () => sweepers,
+    getTrusses: () => trusses,
     getCheckpointSpawn,
+    jumpToStage,
     resetToStart,
     isPointInParkClearance,
     playJumpSfx,

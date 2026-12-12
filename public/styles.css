@@ -1556,6 +1556,8 @@ body[data-walk-mobile="1"] .walk-esc-hint {
   transform: translateX(-50%);
   z-index: 26;
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: 10px;
   padding: 6px 10px 6px 8px;
@@ -1622,6 +1624,41 @@ body[data-walk-mobile="1"] .walk-esc-hint {
 .obby-hud-btn:hover {
   background: var(--chrome-hover);
   border-color: var(--chrome-border-strong);
+}
+
+.obby-stage-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 2px;
+}
+
+.obby-stage-dot {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--chrome-border);
+  background: var(--chrome-surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.obby-stage-dot:hover {
+  background: var(--chrome-hover);
+  border-color: var(--chrome-border-strong);
+}
+
+.obby-stage-dot.is-active {
+  background: #00a2ff;
+  border-color: #00a2ff;
+  color: #fff;
 }
 
 .walk-jump-btn {

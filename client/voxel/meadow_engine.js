@@ -3713,6 +3713,21 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           if (desiredCamY > p.yTop + 0.25) continue;
           consider(segObbHit(p.x, p.z, 0, p.hw, p.hd));
         }
+        // Stage 4 rotating sweeper beam: OBB along the beam's live angle
+        // (beam local +X maps to world (cosA, -sinA) = right axis at yaw A+PI).
+        const obbySweepers = obbySystem.getSweepers?.() || [];
+        for (let i = 0; i < obbySweepers.length; i++) {
+          const sw = obbySweepers[i];
+          if (Math.abs(desiredCamY - sw.cy) > 0.55) continue;
+          consider(segObbHit(sw.cx, sw.cz, sw.angle + Math.PI, sw.halfLength, sw.radius + 0.15));
+        }
+        // Stage 5 truss ladder tower: axis-aligned box within its Y span
+        const obbyTrusses = obbySystem.getTrusses?.() || [];
+        for (let i = 0; i < obbyTrusses.length; i++) {
+          const tr = obbyTrusses[i];
+          if (desiredCamY > tr.yMax || desiredCamY < tr.yMin) continue;
+          consider(segObbHit(tr.x, tr.z, 0, tr.hw, tr.hd));
+        }
         if (hitD < segLen) {
           camX = pivotX + ux * hitD;
           camZ = pivotZ + uz * hitD;
@@ -8667,9 +8682,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   }
 
   function teleportToObby(stage = null, enterWalk = true) {
-    const st = obbySystem.getState();
-    const sp = obbySystem.getCheckpointSpawn(stage ?? st.stage);
+    const before = obbySystem.getState();
+    const sp =
+      stage != null && obbySystem.jumpToStage
+        ? obbySystem.jumpToStage(stage)
+        : obbySystem.getCheckpointSpawn(stage ?? before.stage);
     teleportToLocation(sp.x, sp.z, sp.yaw, { enterWalk, y: sp.y, zoom: 1.2 });
+    const st = obbySystem.getState();
+    if (stage != null && st.won && !before.won) {
+      callbacks.onObbyEvent?.({ type: "win", stage: 7, stageName: st.stageName });
+    }
     callbacks.onObbyStateChange?.({
       nearObby: true,
       stage: st.stage,
