@@ -61,7 +61,6 @@ function queueInteractiveController(ent, creation, group) {
   });
 }
 import { createRobloxObbySystem } from "./roblox_obby.js";
-import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 // Mirrors GRAVITY in physics_sandbox.js (kept local so the sandbox can
 // lazy-load as its own chunk).
 const GRAVITY = -9.81;
@@ -3007,11 +3006,51 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     );
   })();
   // Four-Season Dynamic Atmosphere & Global GPU Air Particle System (THREE.Points)
-  const seasonsSystem = createSeasonsAtmosphereSystem(scene, {
-    isSoftwareGpu,
-    isLowTierGpu,
-    initialSeason: "spring",
-  });
+  // Lazy-loaded like the other subsystems. A season chosen before the
+  // module arrives is remembered in pendingSeason and handed to the real
+  // factory as initialSeason; tint stubs mirror SEASON_CONFIGS in
+  // seasons_system.js (keep in sync).
+  const seasonsSystem = (() => {
+    let impl = null;
+    let pendingSeason = "spring";
+    const seasonTints = {
+      spring: { sunTint: new THREE.Color(0xfff1dc), hemiTint: new THREE.Color(0xfce7f3), fogTint: new THREE.Color(0xd8c9df) },
+      summer: { sunTint: new THREE.Color(0xfff6d8), hemiTint: new THREE.Color(0xdcf0ff), fogTint: new THREE.Color(0xa6d8f5) },
+      autumn: { sunTint: new THREE.Color(0xffbe7b), hemiTint: new THREE.Color(0xfcd5b0), fogTint: new THREE.Color(0xc48b6c) },
+      winter: { sunTint: new THREE.Color(0xdceeff), hemiTint: new THREE.Color(0xcbe2ff), fogTint: new THREE.Color(0xc8dcf0) },
+    };
+    import("./seasons_system.js")
+      .then((m) => {
+        impl = m.createSeasonsAtmosphereSystem(scene, {
+          isSoftwareGpu,
+          isLowTierGpu,
+          initialSeason: pendingSeason,
+        });
+      })
+      .catch(() => {});
+    const stubDefaults = {
+      setSeason: (id) => {
+        pendingSeason = seasonTints[id] ? id : "spring";
+        return pendingSeason;
+      },
+      getSeason: () => pendingSeason,
+      getSeasonConfig: () => seasonTints[pendingSeason] || seasonTints.spring,
+      getSnowAmount: () => (pendingSeason === "winter" ? 1 : 0),
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   // Real-World Rigid-Body Physics Sandbox & Classic Roblox Meme Landmarks (Oof Spawn, Stud Towers, Bloxy Cola, Epic Face, NDS Tower, Pizza Place, Brookhaven Cars, Classic Noobs)
   // Lazy-loaded like the other subsystems: traffic/noobs/landmark meshes
   // pop in during the intro sweep. Pre-load stubs must be passthrough-safe
