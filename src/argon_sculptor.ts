@@ -2,7 +2,7 @@ import { checkIslandContentPolicy } from "./content_policy";
 import {
   buildGeminiModelCascade,
   callGeminiWithFallbacks,
-  DEFAULT_HYDROGEN_MODELS,
+  DEFAULT_ARGON_MODELS,
   extractJsonObject,
   type GeminiAttemptRecord,
   type GeminiCallMode,
@@ -273,7 +273,7 @@ export async function sculptWithArgon(
   };
 
   const tStart = Date.now();
-  const expectedPrimary = (hydrogenModel?.trim() || DEFAULT_HYDROGEN_MODELS[0]).replace(
+  const expectedPrimary = (primaryModel?.trim() || DEFAULT_ARGON_MODELS[0]).replace(
     /^models\//,
     "",
   );

@@ -1,4 +1,4 @@
-// GeminIsland — Procedural Voxel Building Interiors, Rideable Transit & Contextual Seating/Interactions.
+// Bloxville — Procedural Voxel Building Interiors, Rideable Transit & Contextual Seating/Interactions.
 // Pure micro-voxel rooms cached high above the island at INTERIOR_ORIGIN (y = 520) so multiplayer peers
 // inside the same creation ID share the exact same physical room with zero exterior light/shadow cost.
 
@@ -15,7 +15,7 @@ import {
 } from "./vox.js";
 
 /**
- * Shared pocket-sanctuary world origin high above GeminIsland (`y = 520`).
+ * Shared pocket-sanctuary world origin high above Bloxville (`y = 520`).
  * Local interior coordinates `(localX, localY, localZ)` map to
  * `(INTERIOR_ORIGIN.x + localX, INTERIOR_ORIGIN.y + localY, INTERIOR_ORIGIN.z + localZ)`
  * with floor height `localY = 0` (`worldY = 520`) and walkable `localX, localZ` in `[-4.75, 4.75]`.
@@ -56,7 +56,7 @@ const PURE_TABLETOP_GAME_KINDS = new Set([
 ]);
 
 const LEADING_FLAVOR_PREFIX_RE =
-  /^(?:the|a|an|sunnyvale|hearthstone|borealis|emerald|geminisland|meadow|clover|sunny|downtown|village|neighborhood|old|grand|royal|golden|little|cozy|misty)\s+/i;
+  /^(?:the|a|an|sunnyvale|hearthstone|borealis|emerald|geminisland|bloxville|meadow|clover|sunny|downtown|village|neighborhood|old|grand|royal|golden|little|cozy|misty)\s+/i;
 
 const MINI_GAME_PLAY_KINDS = new Set([
   "tic_tac_toe",

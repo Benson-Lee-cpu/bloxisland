@@ -923,7 +923,9 @@ body[data-walk-mobile="1"] .dock-pill {
 
 .weave-toast {
   position: fixed;
-  top: max(62px, calc(env(safe-area-inset-top, 14px) + 48px));
+  /* Below the top bars (which wrap to two rows on narrow windows) so this
+     transient center toast never covers the camera/audio buttons. */
+  top: max(118px, calc(env(safe-area-inset-top, 14px) + 100px));
   left: 50%;
   transform: translateX(-50%);
   z-index: 14;
@@ -1124,8 +1126,10 @@ body[data-walk-mobile="1"] .interact-key {
 /* ---------------- Subtle First-Person Esc Exit Hint ---------------- */
 .walk-esc-hint {
   position: fixed;
-  top: max(62px, calc(env(safe-area-inset-top, 14px) + 48px));
-  left: max(14px, env(safe-area-inset-left, 14px));
+  /* Sit above the bottom-left minimap instead of the crowded top rows,
+     where the wrapping camera-controls could overlap this hint. */
+  bottom: 214px;
+  left: max(16px, env(safe-area-inset-left, 16px));
   z-index: 26;
   appearance: none;
   border: 1px solid var(--chrome-border);

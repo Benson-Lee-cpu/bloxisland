@@ -1,6 +1,6 @@
 {
-  "name": "Remix GeminIsland",
-  "description": "3D voxel island where anyone can sculpt interactive creations using Gemini 4 Hydrogen and then explore them live, together.",
+  "name": "Bloxville",
+  "description": "3D Roblox-style voxel town with enterable buildings, drivable vehicles, playable mini-games (Obby, Pet Simulator, DOORS), multiplayer, and AI-sculpted creations placed live into the shared world.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

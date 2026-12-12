@@ -687,7 +687,7 @@ export function summarizeBlueprintCrossSections(bp: VoxelBlueprint): string {
   ].join("\n");
 }
 
-const CRITIC_SYSTEM_PROMPT = `You are the Lead 3D Voxel Quality & Geometry Reviewer for GeminIsland.
+const CRITIC_SYSTEM_PROMPT = `You are the Lead 3D Voxel Quality & Geometry Reviewer for Bloxville.
 Before any newly sculpted 3D voxel model is allowed onto the shared island, you inspect its 4-angle rendered contact sheet PNG AND its centerline X-ray cross-sections against the user's original prompt (and optional reference image).
 
 HOW TO READ THE ATTACHED 4-PANEL 3D RENDER:

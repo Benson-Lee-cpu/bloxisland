@@ -496,7 +496,8 @@ export async function startServer(customPort?: number) {
       root: __dirname,
       server: {
         middlewareMode: true,
-        hmr: { server: httpServer },
+        // No custom hmr.server: the old `server.hmr.server` option is
+        // deprecated and Vite manages its own HMR WebSocket in middleware mode.
         allowedHosts: true,
       },
       appType: "spa",
@@ -553,7 +554,7 @@ export async function startServer(customPort?: number) {
   const listenPort = customPort ?? PORT;
   await new Promise<void>((resolve) => {
     httpServer.listen(listenPort, HOST, () => {
-      console.log(`GeminIsland server listening on http://${HOST}:${listenPort}`);
+      console.log(`Bloxville server listening on http://${HOST}:${listenPort}`);
       resolve();
     });
   });

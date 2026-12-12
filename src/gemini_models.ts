@@ -25,24 +25,22 @@ export interface GeminiAttemptRecord {
 }
 
 /**
- * Complete Hydrogen model family discovered on `generativelanguage.googleapis.com/v1beta/models`.
- * Ordered by empirical live availability, 3D voxel blueprint fidelity & SSE first-chunk latency:
- *  - `hydrogen-l`: latest Hydrogen release (~2.3s first SSE thought chunk, ~18–24s full 3D voxel blueprint)
- *  - `gemini-4-hydrogen`: Gemini 4 Hydrogen alias
+ * Optional "Hydrogen" family: intentionally empty by default. Hydrogen
+ * models are only used when explicitly configured via env
+ * (HYDROGEN_MODEL(S)) or discovered in the API key's live model catalog
+ * (`generativelanguage.googleapis.com/v1beta/models`) — never probed
+ * blindly, which previously wasted calls on nonexistent model names.
  */
-export const DEFAULT_HYDROGEN_MODELS = [
-  "hydrogen-l",
-  "gemini-4-hydrogen",
-] as const;
+export const DEFAULT_HYDROGEN_MODELS: readonly string[] = [];
 
-export const DEFAULT_ARGON_MODELS = ["gemini-4-argon"] as const;
+/** Primary model for sculpt/critic/director calls (overridable via ARGON_MODEL env). */
+export const DEFAULT_ARGON_MODELS = ["gemini-2.5-pro"] as const;
 
+/** Real, publicly available fallback models (overridable via FALLBACK_MODEL env). */
 export const DEFAULT_GEMINI_SAFETY_NET_MODELS = [
-  "gemini-3.8-flash",
-  "gemini-3.1-pro-preview",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-pro",
   "gemini-2.5-flash",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash",
 ] as const;
 
 const MODEL_ID_RE = /^[a-zA-Z0-9._-]+$/;
@@ -349,7 +347,7 @@ export function buildGeminiModelCascade(opts?: {
   // Lead with Hydrogen and fall back through ALL versions of Hydrogen across sculpt, critic, and director modes,
   // before falling back to Argon and Gemini safety-net models.
   const rawOrder: string[] = [
-    opts?.hydrogenModel?.trim() || DEFAULT_HYDROGEN_MODELS[0],
+    ...(opts?.hydrogenModel?.trim() ? [opts.hydrogenModel.trim()] : []),
     ...configuredHydrogen,
     ...discoveredHydrogen,
     ...DEFAULT_HYDROGEN_MODELS,

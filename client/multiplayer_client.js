@@ -1,4 +1,4 @@
-// Real-time WebSocket + automatic HTTP iframe-fallback multiplayer & shared world sync client for GeminIsland.
+// Real-time WebSocket + automatic HTTP iframe-fallback multiplayer & shared world sync client for Bloxville.
 
 const PING_INTERVAL_MS = 25_000;
 const POSE_TICK_MS = 95;

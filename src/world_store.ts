@@ -1,9 +1,7 @@
 import nodeCrypto from "node:crypto";
 import fs from "node:fs";
 import fsPromises from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
 import {
   approveBuildQueryWithOrchestrator,
   approveSculptedCreationWithOrchestrator,
@@ -238,24 +236,6 @@ function distToSegment(px: number, pz: number, ax: number, az: number, bx: numbe
   return Math.hypot(px - (ax + t * vx), pz - (az + t * vz));
 }
 
-function loadBundledLiveSeed(): Partial<PersistedWorldFile> | null {
-  const currentDir = path.dirname(url.fileURLToPath(import.meta.url));
-  const candidates = [
-    path.join(currentDir, "data", "live_world_seed.json"),
-    path.resolve(process.cwd(), "src", "data", "live_world_seed.json"),
-  ];
-  for (const p of candidates) {
-    try {
-      if (fs.existsSync(p)) {
-        return JSON.parse(fs.readFileSync(p, "utf8")) as Partial<PersistedWorldFile>;
-      }
-    } catch {
-      // Fall through to next candidate
-    }
-  }
-  return null;
-}
-
 export class WorldStore {
   private envGetter: () => AppEnv;
   private onBroadcast: (payload: unknown) => void;
@@ -299,7 +279,9 @@ export class WorldStore {
     this.persistPath =
       opts.persistPath ||
       opts.getEnv().WORLD_STATE_PATH ||
-      path.join(os.tmpdir(), "bloxville-roblox-town-v2.json");
+      // Persistent project-local path (gitignored via `data/`) instead of the
+      // ephemeral OS temp dir, where state would vanish on restart/redeploy.
+      path.join(process.cwd(), "data", "world-state.json");
 
     this.initFromSeedAndDisk();
   }
@@ -748,7 +730,7 @@ export class WorldStore {
         : null;
       const isSafetyRejection =
         typeof rawErrMsg === "string" &&
-        /^(I cannot|That creation doesn't fit|Let's keep (?:our shared meadow|GeminIsland)|GeminIsland is a welcoming|Please try creating something family-friendly)/i.test(
+        /^(I cannot|That creation doesn't fit|Let's keep (?:our shared meadow|Bloxville)|Bloxville is a welcoming|Please try creating something family-friendly)/i.test(
           rawErrMsg.trim(),
         );
       return {
@@ -1032,7 +1014,7 @@ export class WorldStore {
         ok: false,
         status: 429,
         retryAfterSec: 20,
-        error: "The GeminIsland build queue is full right now — please try again in 20 seconds.",
+        error: "The Bloxville build queue is full right now — please try again in 20 seconds.",
       };
     }
 

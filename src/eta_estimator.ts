@@ -1,7 +1,7 @@
 /**
  * Adaptive Build Telemetry & Survival-Conditional ETA Micro-Engine
  *
- * Learns from real completed GeminIsland builds persisted in WorldDO SQLite (`build_telemetry`),
+ * Learns from real completed Bloxville builds persisted in the world-state JSON (`telemetry`),
  * stratified by prompt/image complexity and recency-weighted so recent Gemini API speed shifts
  * adapt within a few builds.
  *
@@ -53,7 +53,7 @@ const COMPACT_PROMPT_RE =
 
 /**
  * Cold-start Bayesian prior pseudo-samples (ms) calibrated to `hydrogen-l` micro-voxel
- * sculpting + 3D critic review latencies. Their weight decays automatically as real builds accumulate in SQLite.
+ * sculpting + 3D critic review latencies. Their weight decays automatically as real builds accumulate in persisted telemetry.
  */
 const PRIOR_TOTAL_SAMPLES: Record<BuildComplexityBucket, number[]> = {
   compact: [30_000, 36_000, 42_000, 52_000],
@@ -187,7 +187,7 @@ function buildFeatureDistribution(
     points.push({ ms: normalizedMs, w: recencyW * affinityW });
   }
 
-  // Smoothly fade cold-start priors out as real GeminIsland telemetry rows accumulate
+  // Smoothly fade cold-start priors out as real Bloxville telemetry rows accumulate
   const priorUnitWeight = Math.max(0.06, 1 / (1 + cleanHistory.length * 0.55));
   const priorList = PRIOR_TOTAL_SAMPLES[features.complexity] || PRIOR_TOTAL_SAMPLES.standard;
   const imageBump = features.hasImage ? 1.12 : 1.0;

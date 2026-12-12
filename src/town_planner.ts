@@ -65,7 +65,7 @@ export function getIslandCoastWarp(theta: number): number {
 }
 
 /**
- * Signed distance (in meters) inward from the flat buildable GeminIsland plateau rim.
+ * Signed distance (in meters) inward from the flat buildable Bloxville plateau rim.
  * `> 0` is on the flat buildable island plateau; `0` is the coastal bluff/beach crest;
  * `< 0` slopes down through sandy beach / rocky cliffs into the ocean.
  */
@@ -393,7 +393,7 @@ export function chooseSimCityPlot(opts: {
 
 /**
  * Identity + purpose descriptions ("what it is, and what its role or intention is")
- * for all seed and established creations on GeminIsland — avoiding redundant visual
+ * for all seed and established creations on Bloxville — avoiding redundant visual
  * geometry/material inventories since viewers can already see the 3D model.
  */
 export const FACTUAL_CREATION_DESCRIPTIONS: Record<string, { description: string; statusLine: string }> = {

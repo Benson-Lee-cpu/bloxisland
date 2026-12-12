@@ -15,7 +15,7 @@ export type ContentPolicyCheckResult =
     };
 
 /**
- * Legacy creation IDs removed from GeminIsland under the island's neutrality,
+ * Legacy creation IDs removed from Bloxville under the island's neutrality,
  * non-political, brand-free, and family-friendly stewardship rules.
  * Kept in an explicit blocklist so upstream worker sync or stale caches can never re-introduce them.
  */
@@ -68,7 +68,7 @@ const ANTI_AI_GOOGLE_DATACENTRE_PATTERNS: readonly RegExp[] = [
 ];
 
 const SPECIFIC_TECH_COMPANY_PATTERNS: readonly RegExp[] = [
-  // Google / Alphabet ecosystem (note: app's own world name "GeminIsland" is one word, so \bgoogle\b etc. won't match GeminIsland)
+  // Google / Alphabet ecosystem (note: app's own world name "Bloxville" is one word, so \bgoogle\b etc. won't match Bloxville)
   /\b(?:google|googleplex|alphabet\s+inc|deepmind|waymo|youtube|android\s+phone|chromebook|pixel\s+phone|sundar\s+pichai|sergey\s+brin|larry\s+page)\b/i,
   // AI labs & models / founders
   /\b(?:openai|chat\s*gpt|gpt[-\s]?[345]|sam\s+altman|anthropic|claude\s+ai|dario\s+amodei|mistral\s+ai|cohere|perplexity\s+ai|midjourney|stability\s+ai|hugging\s*face|deepseek|x\.?ai|grok\s+ai|character\.ai|scale\s+ai|inflection\s+ai)\b/i,
@@ -124,25 +124,25 @@ const POLICY_GROUPS: readonly PolicyRuleGroup[] = [
   {
     category: "anti_ai_or_datacentre",
     reason:
-      "GeminIsland is a welcoming, peaceful creative meadow — protests, activist demonstrations, and anti-AI, anti-Google, or anti-datacentre builds aren't permitted. Try adding a cozy building, creature, vehicle, or landmark instead!",
+      "Bloxville is a welcoming, peaceful creative meadow — protests, activist demonstrations, and anti-AI, anti-Google, or anti-datacentre builds aren't permitted. Try adding a cozy building, creature, vehicle, or landmark instead!",
     patterns: ANTI_AI_GOOGLE_DATACENTRE_PATTERNS,
   },
   {
     category: "specific_tech_company",
     reason:
-      "Let's keep GeminIsland brand-free — builds referencing specific real-world technology companies, tech brands, or tech executives aren't permitted. Try an original fictional shop, workshop, or invention instead!",
+      "Let's keep Bloxville brand-free — builds referencing specific real-world technology companies, tech brands, or tech executives aren't permitted. Try an original fictional shop, workshop, or invention instead!",
     patterns: SPECIFIC_TECH_COMPANY_PATTERNS,
   },
   {
     category: "political_or_patriotic",
     reason:
-      "Let's keep GeminIsland free of politics and nationalism — political figures, rallies, parliaments, geopolitical themes, and national flags aren't permitted. Try something imaginative or whimsical for the town!",
+      "Let's keep Bloxville free of politics and nationalism — political figures, rallies, parliaments, geopolitical themes, and national flags aren't permitted. Try something imaginative or whimsical for the town!",
     patterns: POLITICAL_OR_PATRIOTIC_PATTERNS,
   },
   {
     category: "inflammatory_or_offensive",
     reason:
-      "Let's keep GeminIsland welcoming, kind, and family-friendly — inflammatory, crude, violent, or potentially offensive builds aren't permitted. Please try creating something wholesome!",
+      "Let's keep Bloxville welcoming, kind, and family-friendly — inflammatory, crude, violent, or potentially offensive builds aren't permitted. Please try creating something wholesome!",
     patterns: INFLAMMATORY_OR_OFFENSIVE_PATTERNS,
   },
 ];
@@ -164,7 +164,7 @@ function hasTeslaTechCompanyReference(text: string): boolean {
 }
 
 /**
- * Deterministic, zero-latency policy check against all GeminIsland content & stewardship rules.
+ * Deterministic, zero-latency policy check against all Bloxville content & stewardship rules.
  */
 export function checkIslandContentPolicy(rawText: string | null | undefined): ContentPolicyCheckResult {
   const text = (rawText ?? "").trim();
@@ -175,7 +175,7 @@ export function checkIslandContentPolicy(rawText: string | null | undefined): Co
       allowed: false,
       category: "specific_tech_company",
       reason:
-        "Let's keep GeminIsland brand-free — builds referencing specific real-world technology companies, tech brands, or tech executives aren't permitted. Try an original fictional vehicle or workshop instead!",
+        "Let's keep Bloxville brand-free — builds referencing specific real-world technology companies, tech brands, or tech executives aren't permitted. Try an original fictional vehicle or workshop instead!",
     };
   }
 
@@ -195,7 +195,7 @@ export function checkIslandContentPolicy(rawText: string | null | undefined): Co
 }
 
 /**
- * Checks whether an existing or incoming WorldCreation is allowed on GeminIsland.
+ * Checks whether an existing or incoming WorldCreation is allowed on Bloxville.
  */
 export function isCreationAllowedOnIsland(c: Partial<WorldCreation> | null | undefined): boolean {
   if (!c || typeof c.id !== "string") return false;

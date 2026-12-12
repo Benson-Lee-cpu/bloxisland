@@ -1,9 +1,9 @@
-// GeminIsland — Endless Sunlit Voxel World Engine.
+// Bloxville — Endless Sunlit Voxel World Engine.
 // Features:
 //  - Multi-biome voxel turf ground shader (clover meadow, sandy shore, misty moss, volcanic basalt w/ glowing magma cracks, snow frost, stone plaza, autumn grove, desert mesa) — 0 extra draw calls, 0 Z-fighting
 //  - 6 distinct path styles (asphalt road, winding dirt trail, cobblestone lane, timber boardwalk, volcanic ember trail, stepping flagstones)
 //  - Dynamic multi-scale 3D plot stake & construction scaffolding (tiny 1.4m up to colossal 22m+ volcano plots)
-//  - Physical 3D GeminIsland Contributor Signboard + optional live API micro-badges
+//  - Physical 3D Bloxville Contributor Signboard + optional live API micro-badges
 //  - Camera-tracking texel-snapped 4096^2 PCF golden-hour shadows + GTAO + UnrealBloom + ACESFilmic + SMAA
 
 import * as THREE from "three";
@@ -75,7 +75,7 @@ export function getIslandCliffFactor(theta) {
 }
 
 /**
- * Signed distance (in meters) inward from the flat buildable GeminIsland plateau rim.
+ * Signed distance (in meters) inward from the flat buildable Bloxville plateau rim.
  * `> 0` is on the flat buildable island plateau (`y = 0`); `0` is the coastal crest;
  * `< 0` slopes down through sandy beaches & terraced coastal cliffs into the ocean.
  */
@@ -3530,7 +3530,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     hemi.intensity = cfg.hemiIntensity;
   }
 
-  // Sculpted 3D GeminIsland Plateau + Beaches/Cliffs + Sunlit Surrounding Ocean
+  // Sculpted 3D Bloxville Plateau + Beaches/Cliffs + Sunlit Surrounding Ocean
   const grassUniforms = {
     uTime: { value: 0 },
     uFocusXZ: { value: new THREE.Vector2(0, 0) },
@@ -4227,7 +4227,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       z: CITY_SIGN_POS[1],
       data: {
         id: "__city_sign__",
-        name: "GeminIsland Sign",
+        name: "Bloxville Sign",
         description: `Timber town signboard displaying ${n} ${n === 1 ? "contribution" : "contributions"} (${total} total builds on the island).`,
         behavior: {
           statusLine: `${n} ${n === 1 ? "contribution" : "contributions"} · ${total} creations`,
@@ -8541,7 +8541,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         const walkStart = orbitStart + introSweep.orbitDurSec;
 
         if (introSweep.elapsed < panStart) {
-          // Stage 0: Hold close on the GeminIsland Contributions Sign
+          // Stage 0: Hold close on the Bloxville Contributions Sign
           cam.tx = introSweep.fromTx;
           cam.ty = introSweep.fromTy;
           cam.tz = introSweep.fromTz;

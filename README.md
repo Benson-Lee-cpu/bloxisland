@@ -1,20 +1,58 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# Bloxville — 3D Roblox Town
 
-# Run and deploy your AI Studio app
+A multiplayer 3D voxel town (Three.js + TypeScript server) with enterable
+buildings, drivable cars/boats/a plane, playable Roblox-style mini-games
+(Mega Obby, Pet Simulator 99, DOORS, Disaster Survival, Blox Fruits),
+customizable blocky avatars, NPC villagers — and AI building: describe a
+creation (or upload a photo) and Gemini sculpts it into the shared world
+in real time.
 
-This contains everything you need to run your app locally.
+## Run locally
 
-View your app in AI Studio: https://ai.studio/apps/337b8b88-f87e-4dde-94db-91ee68660a4f
+Prerequisites: Node.js 20+
 
-## Run Locally
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
 
-**Prerequisites:**  Node.js
+### Optional: enable AI building
 
+Copy `.env.example` to `.env.local` and set `GEMINI_API_KEY`. The server
+loads `.env.local` automatically. Without a key, everything except AI
+building works (the Build button surfaces a clear error).
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Model defaults (`gemini-2.5-pro` primary, `gemini-2.5-flash` fallback,
+`gemini-2.5-flash-lite` for the mini-game opponent) can be overridden via
+`ARGON_MODEL` / `FALLBACK_MODEL` / `MINIGAME_MODEL` — see `.env.example`.
+
+World state persists to `./data/world-state.json` (override with
+`WORLD_STATE_PATH`).
+
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD / drag | Move / orbit camera (Pan, Orbit, Walk modes) |
+| Space | Jump (car: handbrake drift) |
+| E | Enter building / vehicle, pick up |
+| F / click | Attack / fire weapon |
+| H | HUSS! emote (also honks in vehicles) |
+| R | Obby checkpoint / reset vehicle |
+| P | BloxPhone (BloxTok, Jason/Lucia, valet) |
+| C | Switch Jason / Lucia |
+
+## Scripts
+
+- `npm run dev` — dev server (Vite middleware + API + multiplayer socket) on port 3000
+- `npm run build` — production frontend build to `dist/`
+- `npm run start` — production server serving `dist/`
+- `npm run lint` — type-check the server (`tsc --noEmit`)
+
+## Layout
+
+- `index.html` + `public/styles.css` — HUD / UI chrome
+- `client/` — vanilla-JS Three.js frontend (world engine + game systems)
+- `server.ts` — HTTP/API/WebSocket server
+- `src/` — TypeScript server: world store, Gemini sculpt pipeline
+  (director → sculptor → critic → audit), multiplayer hub
