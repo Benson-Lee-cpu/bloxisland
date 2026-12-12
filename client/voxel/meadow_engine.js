@@ -4100,6 +4100,12 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             void claimDailyStreak().then((d) => {
               if (d && !d.alreadyClaimed && d.streak > 0) {
                 callbacks?.onGameEvent?.(`🔥 Daily streak claimed: Day ${d.streak}!`);
+                const milestones = { 3: 30, 5: 75, 7: 150 };
+                const bonus = milestones[d.streak];
+                if (bonus) {
+                  burstConfetti(px, getIslandGroundHeight(px, pz) + 3.4, pz);
+                  callbacks?.onGameEvent?.(`🎁 ${d.streak}-day milestone reward! (+${bonus} coins)`);
+                }
               }
             });
           }
