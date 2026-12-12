@@ -26,7 +26,6 @@ import { createRobloxGamesSystem } from "./roblox_games.js";
 import { createHussSceneSystem } from "./huss_scene.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
-import { createTownAudioEngine } from "./audio_engine.js";
 import { createGtaVehicleSystem } from "./gta_vehicles.js";
 import { createGta6RobloxSystem } from "./gta6_roblox.js";
 import { createWeaponsSystem } from "./weapons_system.js";
@@ -2893,7 +2892,37 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     maxAniso,
     getGroundHeight: getIslandGroundHeight,
   });
-  const audioEngine = createTownAudioEngine();
+  // Lazy audio: the engine (~100KB) loads as its own chunk after first
+  // paint instead of blocking the entry bundle. Until it arrives, calls
+  // are safe no-ops (or stub defaults for the audio-menu getters, which
+  // re-render on every menu open once the real engine is in).
+  const audioEngine = (() => {
+    let impl = null;
+    import("./audio_engine.js")
+      .then((m) => {
+        impl = m.createTownAudioEngine();
+      })
+      .catch(() => {});
+    const stubReturns = {
+      getBgmTracks: () => [],
+      getBgmTrack: () => null,
+      isMuted: () => false,
+      getVolume: () => 0.65,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubReturns) return stubReturns[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   const gtaVehicles = createGtaVehicleSystem({
     scene,
     physicsSandbox,

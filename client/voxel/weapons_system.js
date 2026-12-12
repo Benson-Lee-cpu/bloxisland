@@ -106,7 +106,7 @@ const PEDESTAL_SPAWNS = [
   { id: "pedestal_shotgun", weaponId: "shotgun", x: -10.5, z: -2.5 },
 ];
 
-const PICKUP_RADIUS = 2.2;
+const PICKUP_RADIUS = 3.0;
 const PEDESTAL_RESPAWN_SEC = 30.0;
 const DROP_DESPAWN_SEC = 10.0;
 const RELOAD_DURATION_SEC = 1.2;

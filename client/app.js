@@ -759,6 +759,15 @@ function renderAudioPanel() {
 }
 renderAudioPanel();
 
+if (!localStorage.getItem("bloxville_seen_weapon_hint_v1")) {
+  setTimeout(() => {
+    showToast("Weapon pedestals ring Spawn Plaza — open Map → Weapon shortcuts!", 4500);
+    try {
+      localStorage.setItem("bloxville_seen_weapon_hint_v1", "1");
+    } catch {}
+  }, 9000);
+}
+
 audioBtn?.addEventListener("click", (e) => {
   e.stopPropagation();
   closeTeleportMenu();
@@ -1777,6 +1786,10 @@ const BLOXVILLE_LANDMARKS = [
   { label: "Brookhaven Sports Car", tag: "Drive", vehicleId: "sports" },
   { label: "Brookhaven Police Cruiser", tag: "Drive", vehicleId: "police" },
   { label: "Oof Spawn & Stud Towers", tag: "Physics", x: 0.2, z: 5.5, yaw: 0 },
+  { label: "Stud Hammer & Blox SMG", tag: "Weapon", x: 5.4, z: 3.5, yaw: -Math.PI / 2 },
+  { label: "Bloxy Bat & Brick Shotgun", tag: "Weapon", x: -4.4, z: 3.5, yaw: Math.PI / 2 },
+  { label: "Stud Pistol", tag: "Weapon", x: -4.6, z: 8.5, yaw: -Math.PI / 2 },
+  { label: "Neon Katana", tag: "Weapon", x: -4.2, z: -6.4, yaw: 0 },
   { label: "Bloxy Cola & Epic Face", tag: "Meme", x: 11.5, z: -6.2, yaw: -Math.PI * 0.5 },
   { label: "Work at a Pizza Place", tag: "Physics", x: 20.4, z: 5.2, yaw: -Math.PI * 0.5 },
   { label: "NDS Weather Tower", tag: "Micro", x: 54.5, z: 50.0, yaw: -Math.PI * 0.5 },

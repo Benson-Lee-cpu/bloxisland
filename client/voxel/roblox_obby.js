@@ -967,6 +967,49 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
   root.add(trophyGroup);
   victoryTrophy = trophyGroup;
 
+  // Direction arrows floating on each checkpoint pad, pointing at the
+  // next stage (stage 7 points at the trophy deck) so the course reads
+  // clearly without a guide.
+  const checkpointArrows = [];
+  const checkpointArrowMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: "#22d3ee",
+      emissive: "#06b6d4",
+      emissiveIntensity: 1.5,
+      roughness: 0.35,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.95,
+    }),
+  );
+  {
+    const arrowShaftGeo = trackGeo(new THREE.BoxGeometry(0.55, 0.16, 1.9));
+    const arrowHeadGeo = trackGeo(new THREE.ConeGeometry(0.62, 1.05, 4));
+    const sortedCps = [...checkpoints].sort((a, b) => a.stage - b.stage);
+    for (let i = 0; i < sortedCps.length; i++) {
+      const cp = sortedCps[i];
+      const next = i + 1 < sortedCps.length ? sortedCps[i + 1] : { x: 0, z: 105.0 };
+      const dx = next.x - cp.x;
+      const dz = next.z - cp.z;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.01) continue;
+      const grp = new THREE.Group();
+      const shaft = new THREE.Mesh(arrowShaftGeo, checkpointArrowMat);
+      shaft.position.set(0, 0, -0.35);
+      const head = new THREE.Mesh(arrowHeadGeo, checkpointArrowMat);
+      head.rotation.x = Math.PI / 2;
+      head.scale.set(1, 0.6, 1);
+      head.position.set(0, 0, 1.05);
+      grp.add(shaft, head);
+      const off = Math.min(cp.hw || 2.7, cp.hd || 2.7) * 0.62;
+      const baseY = cp.yTop + 1.3;
+      grp.position.set(cp.x + (dx / len) * off, baseY, cp.z + (dz / len) * off);
+      grp.rotation.y = Math.atan2(dx, dz);
+      root.add(grp);
+      checkpointArrows.push({ group: grp, baseY, phase: i * 0.9 });
+    }
+  }
+
   // Winner Banner Floating behind Trophy
   const winSignGeo = trackGeo(new THREE.BoxGeometry(8.2, 2.0, 0.6));
   const winSignTex = trackTex(createBannerTexture("OBBY WINNER!", "CONGRATULATIONS · BLOXVILLE", "#ffd23f", maxAnisotropy));
@@ -1209,6 +1252,12 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
     if (victoryTrophy) {
       victoryTrophy.rotation.y = t * 1.15;
       victoryTrophy.position.y = 14.2 + 2.25 + Math.sin(t * 2.4) * 0.18;
+    }
+    if (checkpointArrows.length) {
+      checkpointArrowMat.emissiveIntensity = 1.35 + Math.sin(t * 4) * 0.35;
+      for (const a of checkpointArrows) {
+        a.group.position.y = a.baseY + Math.sin(t * 2.6 + a.phase) * 0.13;
+      }
     }
 
     // 7. Step 3D Confetti Particles
