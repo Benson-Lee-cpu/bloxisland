@@ -4067,6 +4067,110 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
   };
 
+  // --- Landmarks: windmill + coastal sailboat ---
+  const windmill = new THREE.Group();
+  const windmillBlades = new THREE.Group();
+  {
+    const wx = 34;
+    const wz = -26;
+    const wy = getIslandGroundHeight(wx, wz);
+    windmill.position.set(wx, wy, wz);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 2.5, 7.6, 10), attrMat(0xb8a88f, { roughness: 0.95 }));
+    tower.position.y = 3.8;
+    tower.castShadow = true;
+    tower.receiveShadow = true;
+    windmill.add(tower);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.3, 2.1, 10), attrMat(0x6f4a2a));
+    roof.position.y = 8.6;
+    roof.castShadow = true;
+    windmill.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 1.9, 0.14), darkWoodMat);
+    door.position.set(0, 0.95, 2.42);
+    windmill.add(door);
+    const bladeMat = attrMat(0xf1e3c3, { roughness: 0.7 });
+    for (let i = 0; i < 4; i++) {
+      const bl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.6, 0.08), bladeMat);
+      bl.position.y = 1.9;
+      const holder = new THREE.Group();
+      holder.rotation.z = (i * Math.PI) / 2 + 0.4;
+      holder.add(bl);
+      windmillBlades.add(holder);
+    }
+    const hub = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), attrMat(0x343a40, { metalness: 0.4 }));
+    windmillBlades.add(hub);
+    windmillBlades.position.set(0, 6.6, 1.95);
+    windmill.add(windmillBlades);
+    const hut = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.9, 2.4), attrMat(0xd9c39a));
+    hut.position.set(3.6, 0.95, 1.2);
+    hut.castShadow = true;
+    windmill.add(hut);
+    const hutRoof = new THREE.Mesh(new THREE.ConeGeometry(2.5, 1.3, 4), attrMat(0x8a3324));
+    hutRoof.position.set(3.6, 2.55, 1.2);
+    hutRoof.rotation.y = Math.PI / 4;
+    windmill.add(hutRoof);
+    attractionsGroup.add(windmill);
+  }
+  const sailPoints = [];
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    sailPoints.push(clampPointToIsland(Math.cos(a) * 320, Math.sin(a) * 320, -9));
+  }
+  const sailboat = new THREE.Group();
+  {
+    const hull = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.95, 1.8), attrMat(0x7a4a21));
+    hull.position.y = 0.45;
+    hull.castShadow = true;
+    sailboat.add(hull);
+    const bow = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.1), attrMat(0x7a4a21));
+    bow.position.set(3.0, 0.42, 0);
+    bow.rotation.y = Math.PI / 4;
+    sailboat.add(bow);
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.3), attrMat(0xf8f9fa));
+    cabin.position.set(-1.3, 1.3, 0);
+    sailboat.add(cabin);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.4, 7), darkWoodMat);
+    mast.position.set(0.5, 2.9, 0);
+    sailboat.add(mast);
+    const sailShape = new THREE.Shape();
+    sailShape.moveTo(0, 0);
+    sailShape.lineTo(0, 3.5);
+    sailShape.lineTo(2.5, 0.25);
+    sailShape.closePath();
+    const sail = new THREE.Mesh(
+      new THREE.ShapeGeometry(sailShape),
+      new THREE.MeshStandardMaterial({ color: 0xfff6e0, side: THREE.DoubleSide, roughness: 0.6 }),
+    );
+    sail.position.set(0.56, 1.05, 0);
+    sailboat.add(sail);
+    const jibShape = new THREE.Shape();
+    jibShape.moveTo(0, 0);
+    jibShape.lineTo(0, 2.6);
+    jibShape.lineTo(-1.9, 0.15);
+    jibShape.closePath();
+    const jib = new THREE.Mesh(
+      new THREE.ShapeGeometry(jibShape),
+      new THREE.MeshStandardMaterial({ color: 0xffd23f, side: THREE.DoubleSide, roughness: 0.6 }),
+    );
+    jib.position.set(0.44, 1.05, 0);
+    sailboat.add(jib);
+    attractionsGroup.add(sailboat);
+  }
+  const stepAttractions3 = (dt, t) => {
+    windmillBlades.rotation.z -= dt * 0.75;
+    const u = (t * 0.0032) % 1;
+    const ft = u * sailPoints.length;
+    const i0 = Math.floor(ft) % sailPoints.length;
+    const i1 = (i0 + 1) % sailPoints.length;
+    const fr = ft - Math.floor(ft);
+    const [ax, az] = sailPoints[i0];
+    const [bx, bz] = sailPoints[i1];
+    const sx = ax + (bx - ax) * fr;
+    const sz = az + (bz - az) * fr;
+    sailboat.position.set(sx, 0.12 + Math.sin(t * 0.9 + sx * 0.05) * 0.14, sz);
+    sailboat.rotation.y = Math.atan2(-(bz - az), bx - ax);
+    sailboat.rotation.z = Math.sin(t * 0.7 + sz * 0.04) * 0.045;
+  };
+
   // --- More life: fireflies, photo frames, beach treasure digs ---
   const FLY_N = 110;
   const flyPos = new Float32Array(FLY_N * 3);
@@ -9080,6 +9184,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           stepAttractions(dt, t, fp.x, fp.z);
           stepExtraLife(dt, t, fp.x, fp.z);
           stepAttractions2(dt, t, fp.x, fp.z);
+          stepAttractions3(dt, t);
           fp.jumpMult = gamesRes.jumpMult || 1.0;
 
           const respawnPos = obbyRes.killed || obbyRes.warpedToStart ? obbyRes.respawnPos : gamesRes.respawnPos;
