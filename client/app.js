@@ -497,6 +497,14 @@ engine = createMeadowWorldEngine(
       if (obbyStageName && state?.stageName) {
         obbyStageName.textContent = state.stageName;
       }
+      if (obbyHud && state) {
+        obbyHud.dataset.nextTileSolid = state.nextTileSolid ? "1" : "0";
+        obbyHud.dataset.nextTileWarning = state.nextTileWarning ? "1" : "0";
+        obbyHud.dataset.currentTileSolid = state.currentTileSolid ? "1" : "0";
+        if (typeof state.playerY === "number") {
+          obbyHud.dataset.playerY = state.playerY.toFixed(1);
+        }
+      }
       if (obbyStageDotsEl && state) {
         obbyStageDotsEl.querySelectorAll(".obby-stage-dot").forEach((dot) => {
           dot.classList.toggle("is-active", Number(dot.dataset.stage) === state.stage);

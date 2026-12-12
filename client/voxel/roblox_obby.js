@@ -1232,6 +1232,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
           p.solid = true;
           p.mesh.visible = true;
           const warning = wave < 0.08;
+          p.blinkWarning = warning;
           const blink = warning ? 0.5 + 0.5 * Math.sin(t * 28) : 1.0;
           b.mat.opacity = warning ? 0.45 + blink * 0.45 : 0.88;
           b.mat.color.set(warning ? "#ff9f0a" : "#22e5ff");
@@ -1239,6 +1240,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
           b.mat.emissiveIntensity = warning ? 0.55 : 0.32;
         } else {
           p.solid = false;
+          p.blinkWarning = false;
           p.mesh.visible = true;
           b.mat.opacity = 0.12;
           b.mat.color.set("#ff3b30");
@@ -1486,8 +1488,28 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       }
     }
 
-    // Notify HUD whenever visibility/stage changes
-    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}`;
+    // Blink-tile exposure for HUD/bots: is the tile underfoot solid, and
+    // is the nearest blinking tile ahead (west, same row) solid/warning?
+    let nextTileSolid = false;
+    let nextTileWarning = false;
+    let currentTileSolid = false;
+    {
+      let bestNextX = -Infinity;
+      for (const p of platforms) {
+        if (!p.blinking) continue;
+        if (Math.abs(px - p.x) <= p.hw && Math.abs(pz - p.z) <= p.hd && p.solid) {
+          currentTileSolid = true;
+        }
+        if (p.x < px - 0.5 && Math.abs(p.z - pz) < 2.6 && p.x > bestNextX) {
+          bestNextX = p.x;
+          nextTileSolid = p.solid;
+          nextTileWarning = Boolean(p.blinkWarning) && p.solid;
+        }
+      }
+    }
+
+    // Notify HUD whenever visibility/stage/tile-state/height-band changes
+    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}`;
     if (stateKey !== lastReportedKey) {
       lastReportedKey = stateKey;
       callbacks.onObbyStateChange?.({
@@ -1496,6 +1518,10 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
         totalStages: 7,
         stageName: OBBY_STAGE_NAMES[currentStage - 1] || `Stage ${currentStage}`,
         won,
+        nextTileSolid,
+        nextTileWarning,
+        currentTileSolid,
+        playerY: feetY,
       });
     }
 
@@ -1512,6 +1538,10 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       respawnPos: warpedToStart ? getCheckpointSpawn(1) : getCheckpointSpawn(currentStage),
       stage: currentStage,
       won,
+      nextTileSolid,
+      nextTileWarning,
+      currentTileSolid,
+      playerY: feetY,
     };
   }
 
