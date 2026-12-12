@@ -3478,11 +3478,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const [px, pz] = pierPoint(pierStartD - 0.9 - i * 0.85);
     attrBox(3.0, 0.16, 0.8, plankMat, px, pierY - 0.28 - i * 0.28, pz, pierYaw);
   }
+  // Non-slip grip strips along the deck (also grant a deck speed boost)
+  for (let d = pierStartD + 2; d <= pierEndD - 2; d += 3.4) {
+    const [px, pz] = pierPoint(d);
+    attrBox(3.1, 0.05, 0.55, attrMat(0x1d7874, { roughness: 0.95 }), px, pierY + 0.115, pz, pierYaw);
+  }
   // Fishing spots at the pier end + bobbers
-  const fishingSpots = [-1.15, 0, 1.15].map((s) => {
-    const [px, pz] = pierPoint(pierEndD - 0.4, s);
-    return [px, pz];
-  });
+  const fishingSpots = [];
+  for (let dd = pierEndD - 9; dd <= pierEndD - 0.4; dd += 2.9) {
+    for (const s of [-1.15, 0, 1.15]) fishingSpots.push(pierPoint(dd, s));
+  }
   const bobbers = fishingSpots.map(([px, pz], i) => {
     const [wx, wz] = pierPoint(pierEndD + 2.6, (i - 1) * 1.15);
     const bob = new THREE.Group();
@@ -3813,7 +3818,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     // Fishing bobbers + catch timer
     let nearSpot = -1;
     fishingSpots.forEach(([sx, sz], i) => {
-      if (Math.hypot(px - sx, pz - sz) < 3) nearSpot = i;
+      if (Math.hypot(px - sx, pz - sz) < 3.5) nearSpot = i;
     });
     bobbers.forEach((bob, i) => {
       bob.userData.dip *= 0.94;
@@ -3824,7 +3829,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       if (fishTimer >= fishDelay) {
         fishTimer = 0;
         fishDelay = 6 + Math.random() * 5;
-        bobbers[nearSpot].userData.dip = 1;
+        bobbers[nearSpot % bobbers.length].userData.dip = 1;
         const [name, coins] = FISH_TABLE[(Math.random() * FISH_TABLE.length) | 0];
         callbacks?.onGameEvent?.(`🎣 You caught ${name}! (+${coins} coins)`);
       }
@@ -3901,6 +3906,14 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       }
     }
     return best;
+  };
+
+  const isOnPierDeck = (px, pz, curFeetY) => {
+    const relX = px - 68;
+    const relZ = pz - 41;
+    const along = relX * pierDir[0] + relZ * pierDir[1];
+    const across = relX * pierPerp[0] + relZ * pierPerp[1];
+    return Math.abs(across) < 1.7 && along >= pierStartD && along <= pierEndD && curFeetY >= pierY - 0.35;
   };
 
   // --- Extra life: star hunt, villager greetings, passing drizzle ---
@@ -4115,22 +4128,22 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const a = (i / 28) * Math.PI * 2;
     sailPoints.push(clampPointToIsland(Math.cos(a) * 320, Math.sin(a) * 320, -9));
   }
-  const sailboat = new THREE.Group();
-  {
+  const makeSailboat = () => {
+    const g = new THREE.Group();
     const hull = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.95, 1.8), attrMat(0x7a4a21));
     hull.position.y = 0.45;
     hull.castShadow = true;
-    sailboat.add(hull);
+    g.add(hull);
     const bow = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.8, 1.1), attrMat(0x7a4a21));
     bow.position.set(3.0, 0.42, 0);
     bow.rotation.y = Math.PI / 4;
-    sailboat.add(bow);
+    g.add(bow);
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.85, 1.3), attrMat(0xf8f9fa));
     cabin.position.set(-1.3, 1.3, 0);
-    sailboat.add(cabin);
+    g.add(cabin);
     const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 4.4, 7), darkWoodMat);
     mast.position.set(0.5, 2.9, 0);
-    sailboat.add(mast);
+    g.add(mast);
     const sailShape = new THREE.Shape();
     sailShape.moveTo(0, 0);
     sailShape.lineTo(0, 3.5);
@@ -4141,7 +4154,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       new THREE.MeshStandardMaterial({ color: 0xfff6e0, side: THREE.DoubleSide, roughness: 0.6 }),
     );
     sail.position.set(0.56, 1.05, 0);
-    sailboat.add(sail);
+    g.add(sail);
     const jibShape = new THREE.Shape();
     jibShape.moveTo(0, 0);
     jibShape.lineTo(0, 2.6);
@@ -4152,23 +4165,56 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       new THREE.MeshStandardMaterial({ color: 0xffd23f, side: THREE.DoubleSide, roughness: 0.6 }),
     );
     jib.position.set(0.44, 1.05, 0);
-    sailboat.add(jib);
-    attractionsGroup.add(sailboat);
+    g.add(jib);
+    attractionsGroup.add(g);
+    return g;
+  };
+  const sailboat = makeSailboat();
+  const sailboat2 = makeSailboat();
+  // Moored rental sailboat beside the pier end, with sign + life ring
+  const rentalBoat = makeSailboat();
+  rentalBoat.scale.setScalar(0.85);
+  {
+    const [rx, rz] = pierPoint(pierEndD + 2.2, 3.6);
+    rentalBoat.position.set(rx, 0.1, rz);
+    rentalBoat.rotation.y = pierYaw + Math.PI / 2 + 0.18;
+    rentalBoat.userData.home = [rx, rz];
+    const [sgx, sgz] = pierPoint(pierEndD - 0.8, 1.95);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 1.9, 7), postMat);
+    post.position.set(sgx, pierY + 0.95, sgz);
+    post.castShadow = true;
+    attractionsGroup.add(post);
+    attrBox(1.5, 0.55, 0.09, attrMat(0x1d7874, { emissive: 0x1d7874, emissiveIntensity: 0.5 }), sgx, pierY + 1.95, sgz, pierYaw);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 8, 18), attrMat(0xff7b24));
+    ring.position.set(sgx, pierY + 1.35, sgz);
+    ring.rotation.y = pierYaw;
+    attractionsGroup.add(ring);
   }
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
-    const u = (t * 0.0032) % 1;
-    const ft = u * sailPoints.length;
-    const i0 = Math.floor(ft) % sailPoints.length;
-    const i1 = (i0 + 1) % sailPoints.length;
-    const fr = ft - Math.floor(ft);
-    const [ax, az] = sailPoints[i0];
-    const [bx, bz] = sailPoints[i1];
-    const sx = ax + (bx - ax) * fr;
-    const sz = az + (bz - az) * fr;
-    sailboat.position.set(sx, 0.12 + Math.sin(t * 0.9 + sx * 0.05) * 0.14, sz);
-    sailboat.rotation.y = Math.atan2(-(bz - az), bx - ax);
-    sailboat.rotation.z = Math.sin(t * 0.7 + sz * 0.04) * 0.045;
+    const sailOnLoop = (boat, u, phase) => {
+      const ft = u * sailPoints.length;
+      const i0 = Math.floor(ft) % sailPoints.length;
+      const i1 = (i0 + 1) % sailPoints.length;
+      const fr = ft - Math.floor(ft);
+      const [ax, az] = sailPoints[i0];
+      const [bx, bz] = sailPoints[i1];
+      const sx = ax + (bx - ax) * fr;
+      const sz = az + (bz - az) * fr;
+      boat.position.set(sx, 0.12 + Math.sin(t * 0.9 + sx * 0.05 + phase) * 0.14, sz);
+      boat.rotation.y = Math.atan2(-(bz - az), bx - ax);
+      boat.rotation.z = Math.sin(t * 0.7 + sz * 0.04 + phase) * 0.045;
+    };
+    const u = (t * 0.007) % 1;
+    sailOnLoop(sailboat, u, 0);
+    sailOnLoop(sailboat2, (u + 0.5) % 1, 2.4);
+    // Rental boat bobs at its mooring by the pier end
+    const [hrx, hrz] = rentalBoat.userData.home;
+    rentalBoat.position.y = 0.1 + Math.sin(t * 1.15) * 0.13;
+    rentalBoat.rotation.z = Math.sin(t * 0.85) * 0.05;
+    rentalBoat.rotation.y = pierYaw + Math.PI / 2 + 0.18 + Math.sin(t * 0.3) * 0.03;
+    void hrx;
+    void hrz;
   };
 
   // --- More life: fireflies, photo frames, beach treasure digs ---
@@ -8991,7 +9037,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         if (fp.hitCooldown > 0) fp.hitCooldown = Math.max(0, fp.hitCooldown - dt);
 
         const gamesStats = gamesSystem.getStats();
-        const speedMult = (gamesStats.equippedFruit?.speedMult ?? 1.0) * gta6System.getSpeedBonusMult();
+        const speedMult =
+          (gamesStats.equippedFruit?.speedMult ?? 1.0) *
+          gta6System.getSpeedBonusMult() *
+          (isOnPierDeck(fp.x, fp.z, fp.feetY) ? 1.3 : 1);
         fp.jumpMult = gamesStats.equippedFruit?.jumpMult ?? 1.0;
 
         const maxSpeed = (sprint ? 9.6 : 5.8) * speedMult;
