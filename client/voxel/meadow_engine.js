@@ -64,7 +64,6 @@ import { createRobloxObbySystem } from "./roblox_obby.js";
 import { createRobloxGamesSystem } from "./roblox_games.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
-import { createGtaVehicleSystem } from "./gta_vehicles.js";
 import { createGta6RobloxSystem } from "./gta6_roblox.js";
 import {
   Vox,
@@ -2993,14 +2992,51 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       },
     );
   })();
-  const gtaVehicles = createGtaVehicleSystem({
-    scene,
-    physicsSandbox,
-    getIslandGroundHeight,
-    getWalkSurfaceHeight,
-    resolveWalkPosition,
-    audioEngine,
-  });
+  // Lazy GTA vehicle system (same proxy pattern as audio/huss/weapons):
+  // cars/plane/airboat meshes pop in during the intro sweep, well before
+  // the player can reach a vehicle prompt. Value-returning methods have
+  // explicit pre-load stubs so per-frame callers stay safe meanwhile.
+  const gtaVehicles = (() => {
+    let impl = null;
+    import("./gta_vehicles.js")
+      .then((m) => {
+        impl = m.createGtaVehicleSystem({
+          scene,
+          physicsSandbox,
+          getIslandGroundHeight,
+          getWalkSurfaceHeight,
+          resolveWalkPosition,
+          audioEngine,
+        });
+      })
+      .catch(() => {});
+    const stubDefaults = {
+      isDriving: () => false,
+      getActiveDrive: () => null,
+      getVehicleMarkers: () => [],
+      getDestructibleVehicles: () => [],
+      getVehicleLocation: () => null,
+      summonVehicleNear: () => null,
+      resetActiveVehicle: () => false,
+      findNearestInteractableVehicle: () => null,
+      pickVehicleByRaycaster: () => null,
+      enterVehicle: () => null,
+      exitVehicle: () => null,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   const gta6System = createGta6RobloxSystem({
     scene,
     getIslandGroundHeight,
