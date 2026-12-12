@@ -878,6 +878,7 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
       doorsState.timer -= dDt;
       if (doorsState.phase === "calm") {
         for (const sm of sconceMats) sm.emissiveIntensity = 0.92;
+        safePadMat.emissiveIntensity = 0.45;
         if (doorsState.timer <= 0) {
           doorsState.phase = "flicker";
           doorsState.timer = 2.6;
@@ -885,6 +886,8 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
       } else if (doorsState.phase === "flicker") {
         const flick = Math.sin(t * 42) > 0 ? 1.15 : 0.08;
         for (const sm of sconceMats) sm.emissiveIntensity = flick;
+        // Pulse the wardrobe safe-pads so hide spots are findable in the dark.
+        safePadMat.emissiveIntensity = 1.5 + Math.sin(t * 10) * 0.8;
         if (doorsState.timer <= 0) {
           doorsState.phase = "rush";
           doorsState.rushZ = DZ - 22;
@@ -892,12 +895,14 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
         }
       } else if (doorsState.phase === "rush") {
         for (const sm of sconceMats) sm.emissiveIntensity = 0.06;
+        safePadMat.emissiveIntensity = 1.35;
         doorsState.rushZ += dDt * 16.5;
         rushGroup.position.set(DX, 1.9 + Math.sin(t * 20) * 0.18, doorsState.rushZ);
         if (doorsState.rushZ > DZ + 22) {
           rushGroup.visible = false;
           doorsState.phase = "calm";
           doorsState.timer = 6.8;
+          safePadMat.emissiveIntensity = 0.45;
         }
       }
     }

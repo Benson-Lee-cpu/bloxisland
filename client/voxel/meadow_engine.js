@@ -3157,7 +3157,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     -0.6 + Math.sin(sessionSpawnAng) * sessionSpawnRad,
     4.0,
   );
-  const initialSpawnYaw = Math.atan2(-(2.4 - initialSpawnX), -(-18.5 - initialSpawnZ));
+  // Face the open plaza to the south instead of the signboard/crate stacks
+  // to the north — walking straight ahead at spawn used to hit clutter.
+  const initialSpawnYaw = Math.atan2(-(1.5 - initialSpawnX), -(14.0 - initialSpawnZ));
 
   const introSweep = {
     active: runIntroOnBoot,
@@ -3452,7 +3454,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     z: initialSpawnZ,
     localX: 0,
     localY: 0,
-    localZ: 3.85,
+    localZ: 1.6,
     feetY: initialSpawnFeetY,
     horizSpeed: 0,
     sprinting: false,
@@ -3518,31 +3520,24 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       if (segLen > 0.01) {
         const ux = segX / segLen;
         const uz = segZ / segLen;
-        let hitD = segLen;
-        for (let i = 0; i < cachedBuildings.length; i++) {
-          const ent = cachedBuildings[i];
-          if (!ent._camTightBox) ent._camTightBox = getBuildingTightBox(ent, 0.85);
-          const { halfX, halfZ } = ent._camTightBox;
-          const yaw = ent.yaw || 0;
+        const desiredCamY = Math.max(minGroundY + 0.55, pivotY - sinP * d);
+        const segObbHit = (cx, cz, yaw, halfX, halfZ) => {
           const fX = Math.sin(yaw);
           const fZ = Math.cos(yaw);
           const rX = -fZ;
           const rZ = fX;
-          // Segment endpoints in building-local (right, forward) space.
-          const pdx = pivotX - ent.x;
-          const pdz = pivotZ - ent.z;
+          const pdx = pivotX - cx;
+          const pdz = pivotZ - cz;
           const pr0 = pdx * rX + pdz * rZ;
           const pf0 = pdx * fX + pdz * fZ;
-          if (Math.abs(pr0) > halfX + segLen + 1 || Math.abs(pf0) > halfZ + segLen + 1) continue;
+          if (Math.abs(pr0) > halfX + segLen + 1 || Math.abs(pf0) > halfZ + segLen + 1) return null;
           const dr = segX * rX + segZ * rZ;
           const df = segX * fX + segZ * fZ;
           const m = 0.25;
           let tmin = 0;
           let tmax = 1;
-          let miss = false;
-          // Slab test on R axis
           if (Math.abs(dr) < 1e-8) {
-            if (pr0 < -halfX - m || pr0 > halfX + m) miss = true;
+            if (pr0 < -halfX - m || pr0 > halfX + m) return null;
           } else {
             let t1 = (-halfX - m - pr0) / dr;
             let t2 = (halfX + m - pr0) / dr;
@@ -3550,21 +3545,56 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             tmin = Math.max(tmin, t1);
             tmax = Math.min(tmax, t2);
           }
-          // Slab test on F axis
-          if (!miss) {
-            if (Math.abs(df) < 1e-8) {
-              if (pf0 < -halfZ - m || pf0 > halfZ + m) miss = true;
-            } else {
-              let t1 = (-halfZ - m - pf0) / df;
-              let t2 = (halfZ + m - pf0) / df;
-              if (t1 > t2) [t1, t2] = [t2, t1];
-              tmin = Math.max(tmin, t1);
-              tmax = Math.min(tmax, t2);
-            }
+          if (Math.abs(df) < 1e-8) {
+            if (pf0 < -halfZ - m || pf0 > halfZ + m) return null;
+          } else {
+            let t1 = (-halfZ - m - pf0) / df;
+            let t2 = (halfZ + m - pf0) / df;
+            if (t1 > t2) [t1, t2] = [t2, t1];
+            tmin = Math.max(tmin, t1);
+            tmax = Math.min(tmax, t2);
           }
-          if (miss || tmax < tmin || tmin <= 0.02 || tmin >= 1) continue;
-          const hitDist = tmin * segLen;
-          if (hitDist > 0.5 && hitDist < hitD) hitD = Math.max(1.1, hitDist - 0.3);
+          if (tmax < tmin || tmin <= 0.02 || tmin >= 1) return null;
+          return tmin * segLen;
+        };
+        const segCircleHit = (cx, cz, r) => {
+          const relX = cx - pivotX;
+          const relZ = cz - pivotZ;
+          const proj = relX * ux + relZ * uz;
+          if (proj < 0.4 || proj > segLen) return null;
+          const perpSq = relX * relX + relZ * relZ - proj * proj;
+          if (perpSq >= r * r) return null;
+          const hit = proj - Math.sqrt(r * r - perpSq);
+          return hit > 0.4 ? hit : null;
+        };
+        let hitD = segLen;
+        const consider = (hit) => {
+          if (hit !== null && hit > 0.5 && hit < hitD) hitD = Math.max(1.1, hit - 0.3);
+        };
+        // Buildings (skip when the desired camera height clears the roof)
+        for (let i = 0; i < cachedBuildings.length; i++) {
+          const ent = cachedBuildings[i];
+          if (desiredCamY > (ent.y || 0) + (ent.topY || 6) + 0.3) continue;
+          if (!ent._camTightBox) ent._camTightBox = getBuildingTightBox(ent, 0.85);
+          const { halfX, halfZ } = ent._camTightBox;
+          consider(segObbHit(ent.x, ent.z, ent.yaw || 0, halfX, halfZ));
+        }
+        // Sandbox static colliders: landmark props, weather tower, pizza place...
+        const scColliders = physicsSandbox.getStaticColliders?.() || [];
+        for (let i = 0; i < scColliders.length; i++) {
+          const c = scColliders[i];
+          if (desiredCamY > (c.maxY ?? 3) + 0.4) continue;
+          if (c.type === "obb") consider(segObbHit(c.x, c.z, c.yaw || 0, c.hx, c.hz));
+          else consider(segCircleHit(c.x, c.z, c.r || 0.5));
+        }
+        // Perimeter trees / bushes / coastal rocks (trunk circles)
+        for (let i = 0; i < perimeterScenery.length; i++) {
+          const sc = perimeterScenery[i];
+          if (sc.blocked) continue;
+          const s = sc.scale || 1;
+          const topY = sc.y + (sc.isTree ? 6.2 : sc.isCoastalRock ? 1.7 : 1.3) * s;
+          if (desiredCamY > topY) continue;
+          consider(segCircleHit(sc.x, sc.z, (sc.isTree ? 0.55 : sc.isCoastalRock ? 1.1 : 0.7) * s));
         }
         if (hitD < segLen) {
           camX = pivotX + ux * hitD;
@@ -3952,7 +3982,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
   }
 
-  function smashObjectsAt(px, pz, impVx = 0, impVz = 0, speed = 7.0, reachPad = 0.65) {
+  function smashObjectsAt(px, pz, impVx = 0, impVz = 0, speed = 7.0, reachPad = 0.65, creditPlayer = false) {
     const nowMs = performance.now();
     let smashedCount = 0;
     let hitBuilding = false;
@@ -3994,12 +4024,17 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         if (ent.triggerShatter(pushVx, impVy, pushVz)) {
           smashedCount++;
           if (isBld) hitBuilding = true;
-          if (ent.data?.category === "creature") {
-            gta6System.recordShatter(ent.data?.name);
-          } else {
-            gta6System.addCash(20);
+          // Only player-caused shatters pay out / toast. Ambient traffic
+          // (route cars, NPCs) shattering things every few seconds was
+          // raining free cash on idle players and spamming the toast.
+          if (creditPlayer) {
+            if (ent.data?.category === "creature") {
+              gta6System.recordShatter(ent.data?.name);
+            } else {
+              gta6System.addCash(20);
+            }
+            callbacks.onGameEvent?.(`Shattered ${ent.data?.name || "object"}! (Rebuilds in 5s)`);
           }
-          callbacks.onGameEvent?.(`Shattered ${ent.data?.name || "object"}! (Rebuilds in 5s)`);
         }
       }
     }
@@ -7166,7 +7201,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         cachedVillagers,
         {
           ...callbacks,
-          onCreatureShattered: (name) => gta6System.recordShatter(name),
+          // Idle/unmanned vehicle motion: ambient shatters don't pay out.
+          onCreatureShattered: () => {},
         },
         cachedCreatures,
       );
@@ -7247,7 +7283,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           {
             ...callbacks,
             onCreatureShattered: (name) => gta6System.recordShatter(name),
-            smashAt: (sx, sz, svx, svz, sSpd, sPad) => smashObjectsAt(sx, sz, svx, svz, sSpd, sPad),
+            smashAt: (sx, sz, svx, svz, sSpd, sPad) => smashObjectsAt(sx, sz, svx, svz, sSpd, sPad, true),
           },
           cachedCreatures,
         );
@@ -7863,7 +7899,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           // Threshold must stay above normal walk speed (5.8): plain walking
           // into furniture/signs should bump, not shatter, the town.
           if (fp.sprinting || horizSpeed > 8.0) {
-            smashObjectsAt(fp.x, fp.z, fp.vx, fp.vz, horizSpeed, 0.65);
+            smashObjectsAt(fp.x, fp.z, fp.vx, fp.vz, horizSpeed, 0.65, true);
             for (let i = 0; i < cachedVillagers.length; i++) {
               const v = cachedVillagers[i];
               if (!v || !v.group?.visible || v.knockedState !== "normal") continue;

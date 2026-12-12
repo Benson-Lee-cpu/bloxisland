@@ -1700,6 +1700,7 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
     getKinematicVehicles: () => brookhavenVehicles,
     getNoobNpcs: () => noobNpcs,
     resolveStaticColliders,
+    getStaticColliders: () => staticColliders,
     getNearbyInteraction,
     triggerInteractionAt,
     handleClickPoint,

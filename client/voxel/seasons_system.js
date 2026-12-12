@@ -156,27 +156,29 @@ const VERTEX_SHADER = /* glsl */ `
     // Spin angle for petals / autumn leaves
     vSpin = t * (1.8 + aSeed.y * 2.6) + phase;
 
-    // Perspective / Ortho safe point size with multi-depth layer sizing
+    // Perspective / Ortho safe point size with multi-depth layer sizing.
+    // Sizes were roughly halved from the original (which clamped at 38px
+    // and read as giant blobs near the camera) — see clamp below.
     float dist = max(6.0, -mvPos.z);
-    float baseSize = mix(18.0, 44.0, aSeed.z);
+    float baseSize = mix(10.0, 25.0, aSeed.z);
     if (uSeasonMode < 0.5) {
       // Spring sakura petals (medium) + small pollen
-      baseSize = mix(14.0, 34.0, aSeed.z);
+      baseSize = mix(8.0, 19.0, aSeed.z);
     } else if (uSeasonMode < 1.5) {
       // Summer dust motes (delicate) / glowing fireflies (brighter)
-      baseSize = mix(mix(12.0, 24.0, aSeed.z), mix(24.0, 44.0, aSeed.z), isFirefly);
+      baseSize = mix(mix(7.0, 14.0, aSeed.z), mix(14.0, 26.0, aSeed.z), isFirefly);
     } else if (uSeasonMode < 2.5) {
       // Autumn maple leaves (bold silhouette)
-      baseSize = mix(24.0, 46.0, aSeed.z);
+      baseSize = mix(14.0, 27.0, aSeed.z);
     } else {
       // Winter multi-depth snowflakes
-      baseSize = mix(14.0, 42.0, aLayer * 0.65 + aSeed.z * 0.35);
+      baseSize = mix(8.0, 24.0, aLayer * 0.65 + aSeed.z * 0.35);
     }
 
-    float perspScale = 52.0 / dist;
+    float perspScale = 34.0 / dist;
     float orthoFactor = step(abs(projectionMatrix[3][3] - 1.0), 0.01);
     float sz = mix(baseSize * perspScale, baseSize * 0.34, orthoFactor) * uPixelRatio;
-    gl_PointSize = clamp(sz, 2.0, 38.0);
+    gl_PointSize = clamp(sz, 1.5, 20.0);
 
     // Distance fade near box boundary & gentle vertical fade near ground/top
     vec2 edgeD = abs(vec2(wx - uFocusXZ.x, wz - uFocusXZ.y)) / (BOX_XZ * 0.5);
@@ -258,7 +260,7 @@ const FRAGMENT_SHADER = /* glsl */ `
 `;
 
 export function createSeasonsAtmosphereSystem(scene, options = {}) {
-  const particleCount = options.isSoftwareGpu ? 650 : options.isLowTierGpu ? 1050 : 1600;
+  const particleCount = options.isSoftwareGpu ? 500 : options.isLowTierGpu ? 800 : 1100;
 
   const positions = new Float32Array(particleCount * 3);
   const seeds = new Float32Array(particleCount * 3);
@@ -292,7 +294,7 @@ export function createSeasonsAtmosphereSystem(scene, options = {}) {
     uSpiralAmp: { value: initCfg.spiralAmp },
     uSeasonMode: { value: initCfg.index },
     uNightMix: { value: 0.35 },
-    uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) },
+    uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.25) },
     uColorA: { value: new THREE.Color(...initCfg.particleColors[0]) },
     uColorB: { value: new THREE.Color(...initCfg.particleColors[1]) },
     uColorC: { value: new THREE.Color(...initCfg.particleColors[2]) },
