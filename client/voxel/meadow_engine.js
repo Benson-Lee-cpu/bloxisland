@@ -20,7 +20,46 @@ import {
   canEnterCreation,
   createInteriorAndTransitSystem,
 } from "./interiors_and_transit.js";
-import { INTERACTIVE_HIT_LAYER, createInteractiveController } from "./interactive_games.js";
+// Must match INTERACTIVE_HIT_LAYER in interactive_games.js (its hit
+// meshes are placed on this raycast layer).
+const INTERACTIVE_HIT_LAYER = 2;
+
+// Lazy interactive-games module: the minigame controllers (~2.4k lines)
+// load as their own chunk after first paint. Entities that want an
+// interaction register here; when the module arrives we instantiate
+// their controllers (skipping stale/rebuilt/disposed registrations).
+let interactiveModule = null;
+let interactiveLoadPromise = null;
+const pendingInteractive = new Set();
+function ensureInteractiveModule() {
+  if (interactiveModule || interactiveLoadPromise) return;
+  interactiveLoadPromise = import("./interactive_games.js")
+    .then((m) => {
+      interactiveModule = m;
+      for (const entry of pendingInteractive) {
+        const ent = entry.ent;
+        if (ent.group !== entry.group || ent.interactive || !ent.group?.parent) continue;
+        const ctrl = m.createInteractiveController(ent.data, entry.group, entry.onEvent);
+        if (ctrl) {
+          ent.interactive = ctrl;
+          if (ctrl.extraRadius > 0) {
+            ent.footprintRadius = Math.max(ent.footprintRadius, ctrl.extraRadius);
+          }
+        }
+      }
+      pendingInteractive.clear();
+    })
+    .catch(() => {});
+}
+function queueInteractiveController(ent, creation, group) {
+  ensureInteractiveModule();
+  pendingInteractive.add({
+    ent,
+    creation,
+    group,
+    onEvent: (msg) => ent.onInteractiveEvent?.(ent.data, msg),
+  });
+}
 import { createRobloxObbySystem } from "./roblox_obby.js";
 import { createRobloxGamesSystem } from "./roblox_games.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
@@ -1301,9 +1340,16 @@ class CreationSimEntity {
     const desiredInteractionKind = creation.blueprint?.interaction?.kind || null;
     if (!this.interactive || rebuiltGroup || this.interactive.kind !== desiredInteractionKind) {
       this.interactive?.dispose?.();
-      this.interactive = createInteractiveController(creation, this.group, (msg) => {
-        this.onInteractiveEvent?.(this.data, msg);
-      });
+      this.interactive = null;
+      if (desiredInteractionKind) {
+        if (interactiveModule) {
+          this.interactive = interactiveModule.createInteractiveController(creation, this.group, (msg) => {
+            this.onInteractiveEvent?.(this.data, msg);
+          });
+        } else {
+          queueInteractiveController(this, creation, this.group);
+        }
+      }
     }
     if (this.interactive?.extraRadius > 0) {
       this.footprintRadius = Math.max(this.footprintRadius, this.interactive.extraRadius);

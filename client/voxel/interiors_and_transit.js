@@ -3,9 +3,11 @@
 // inside the same creation ID share the exact same physical room with zero exterior light/shadow cost.
 
 import * as THREE from "three";
-import {
-  INTERACTIVE_HIT_LAYER,
-} from "./interactive_games.js";
+
+// Must match INTERACTIVE_HIT_LAYER in interactive_games.js. Duplicated
+// here (instead of importing) so meadow_engine can lazy-load the
+// interactive-games module as its own chunk.
+const INTERACTIVE_HIT_LAYER = 2;
 import {
   PALETTE,
   Vox,
