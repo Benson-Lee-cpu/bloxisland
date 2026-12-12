@@ -207,6 +207,12 @@ interface CreatorBuildRecord {
   createdAt: number;
 }
 
+interface DailyStreakRecord {
+  streak: number;
+  lastDayKey: string;
+  totalClaims: number;
+}
+
 interface PersistedWorldFile {
   version: number;
   creations: WorldCreation[];
@@ -223,6 +229,7 @@ interface PersistedWorldFile {
   totalAutoRepairs: number;
   creatorBuilds: CreatorBuildRecord[];
   telemetry: BuildTelemetrySample[];
+  dailyStreaks?: Record<string, DailyStreakRecord>;
 }
 
 function distToSegment(px: number, pz: number, ax: number, az: number, bx: number, bz: number): number {
@@ -259,6 +266,7 @@ export class WorldStore {
   private totalAutoRepairs = 0;
 
   private creatorBuilds: CreatorBuildRecord[] = [];
+  private dailyStreaks: Record<string, DailyStreakRecord> = {};
   private telemetry: BuildTelemetrySample[] = [];
   private jobs: BuildJobRecord[] = [];
   private activeJobPromises = new Map<string, Promise<void>>();
@@ -334,6 +342,18 @@ export class WorldStore {
         if (Array.isArray(disk.creatorBuilds)) {
           this.creatorBuilds = disk.creatorBuilds;
         }
+        if (disk.dailyStreaks && typeof disk.dailyStreaks === "object") {
+          for (const [cid, rec] of Object.entries(disk.dailyStreaks)) {
+            const r = rec as Partial<DailyStreakRecord>;
+            if (typeof r?.streak === "number" && typeof r?.lastDayKey === "string") {
+              this.dailyStreaks[cid] = {
+                streak: Math.max(0, Math.floor(r.streak)),
+                lastDayKey: r.lastDayKey,
+                totalClaims: Math.max(0, Math.floor(r.totalClaims ?? 0)),
+              };
+            }
+          }
+        }
         if (Array.isArray(disk.telemetry)) {
           this.telemetry = disk.telemetry.slice(0, 150);
         }
@@ -394,6 +414,7 @@ export class WorldStore {
         totalAutoRepairs: this.totalAutoRepairs,
         creatorBuilds: this.creatorBuilds,
         telemetry: this.telemetry,
+        dailyStreaks: this.dailyStreaks,
       };
       const dir = path.dirname(this.persistPath);
       await fsPromises.mkdir(dir, { recursive: true });
@@ -438,6 +459,35 @@ export class WorldStore {
       }
     }
     return null;
+  }
+
+  public getDailyStreak(cookieId: string, dayKey: string) {
+    const rec = cookieId ? this.dailyStreaks[cookieId] : undefined;
+    return {
+      streak: rec?.streak ?? 0,
+      claimedToday: !!rec && rec.lastDayKey === dayKey,
+      lastDayKey: rec?.lastDayKey ?? "",
+      totalClaims: rec?.totalClaims ?? 0,
+    };
+  }
+
+  public claimDailyStreak(cookieId: string, dayKey: string, yesterdayKey: string) {
+    if (!cookieId) {
+      return { streak: 0, claimedToday: false, alreadyClaimed: false, totalClaims: 0 };
+    }
+    const rec = this.dailyStreaks[cookieId];
+    if (rec && rec.lastDayKey === dayKey) {
+      return { streak: rec.streak, claimedToday: true, alreadyClaimed: true, totalClaims: rec.totalClaims };
+    }
+    const streak = rec && yesterdayKey && rec.lastDayKey === yesterdayKey ? rec.streak + 1 : 1;
+    const next: DailyStreakRecord = {
+      streak,
+      lastDayKey: dayKey,
+      totalClaims: (rec?.totalClaims ?? 0) + 1,
+    };
+    this.dailyStreaks[cookieId] = next;
+    this.schedulePersist();
+    return { streak, claimedToday: true, alreadyClaimed: false, totalClaims: next.totalClaims };
   }
 
   public getWorldSnapshot(cookieId: string, dayKey: string): WorldStateSnapshot {

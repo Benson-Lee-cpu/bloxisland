@@ -241,6 +241,34 @@ export async function startServer(customPort?: number) {
         );
       }
 
+      if (url.pathname === "/api/daily-streak") {
+        const id = await resolveVisitorIdentity(request, env);
+        const cookieHeader = id.setCookieHeader ? { "Set-Cookie": id.setCookieHeader } : undefined;
+        if (request.method === "GET") {
+          return jsonResponse(
+            request,
+            { ok: true, ...worldStore.getDailyStreak(id.cookieId, id.dayKey) },
+            200,
+            cookieHeader,
+          );
+        }
+        if (request.method === "POST") {
+          const csrfErr = verifyMutationSecurity(request);
+          if (csrfErr) {
+            return jsonResponse(request, { ok: false, error: csrfErr }, 403);
+          }
+          let yesterdayKey = "";
+          const m = id.dayKey.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+          if (m) {
+            const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) - 1));
+            yesterdayKey = d.toISOString().slice(0, 10);
+          }
+          const res = worldStore.claimDailyStreak(id.cookieId, id.dayKey, yesterdayKey);
+          return jsonResponse(request, { ok: true, ...res }, 200, cookieHeader);
+        }
+        return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);
+      }
+
       if (url.pathname === "/api/job") {
         if (request.method !== "GET") {
           return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);

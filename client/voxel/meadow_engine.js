@@ -3969,6 +3969,39 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let missionProgress = 0;
   let missionAnnounced = false;
   let missionComplete = false;
+  const syncDailyStreak = async () => {
+    try {
+      const res = await fetch("/api/daily-streak", { credentials: "same-origin" });
+      const data = await res.json();
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl && typeof data?.streak === "number") {
+        hudEl.dataset.dailyStreak = String(data.streak);
+        hudEl.dataset.streakClaimedToday = data.claimedToday ? "1" : "0";
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  };
+  const claimDailyStreak = async () => {
+    try {
+      const res = await fetch("/api/daily-streak", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/json", "x-meadow-client": "1" },
+        body: "{}",
+      });
+      const data = await res.json();
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl && typeof data?.streak === "number") {
+        hudEl.dataset.dailyStreak = String(data.streak);
+        hudEl.dataset.streakClaimedToday = "1";
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  };
   const randomStarSpot = () => {
     for (let tries = 0; tries < 12; tries++) {
       const a = Math.random() * Math.PI * 2;
@@ -4015,6 +4048,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       callbacks?.onGameEvent?.(`⭐ Daily Mission: collect ${MISSION_TARGET} stars hidden around town!`);
       const hudEl0 = document.getElementById("obby-hud");
       if (hudEl0) hudEl0.dataset.dailyMission = `0/${MISSION_TARGET}`;
+      void syncDailyStreak().then((d) => {
+        if (d && d.streak > 0) {
+          callbacks?.onGameEvent?.(
+            d.claimedToday
+              ? `🔥 ${d.streak}-day streak — today's mission already claimed, come back tomorrow!`
+              : `🔥 ${d.streak}-day star streak — complete today's mission to extend it!`,
+          );
+        }
+      });
     }
     // Stars: spin, bob, collect, respawn somewhere new
     for (const st of stars) {
@@ -4054,6 +4096,11 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             missionComplete = true;
             burstConfetti(px, getIslandGroundHeight(px, pz) + 3.2, pz);
             callbacks?.onGameEvent?.("🎁 Daily Mission Complete! (+50 coins)");
+            void claimDailyStreak().then((d) => {
+              if (d && !d.alreadyClaimed && d.streak > 0) {
+                callbacks?.onGameEvent?.(`🔥 Daily streak claimed: Day ${d.streak}!`);
+              }
+            });
           }
         }
       }
