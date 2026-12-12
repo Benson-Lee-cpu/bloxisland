@@ -62,7 +62,9 @@ function queueInteractiveController(ent, creation, group) {
 }
 import { createRobloxObbySystem } from "./roblox_obby.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
-import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
+// Mirrors GRAVITY in physics_sandbox.js (kept local so the sandbox can
+// lazy-load as its own chunk).
+const GRAVITY = -9.81;
 import { createGta6RobloxSystem } from "./gta6_roblox.js";
 import {
   Vox,
@@ -3011,10 +3013,42 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     initialSeason: "spring",
   });
   // Real-World Rigid-Body Physics Sandbox & Classic Roblox Meme Landmarks (Oof Spawn, Stud Towers, Bloxy Cola, Epic Face, NDS Tower, Pizza Place, Brookhaven Cars, Classic Noobs)
-  const physicsSandbox = createPhysicsSandboxSystem(scene, {
-    maxAniso,
-    getGroundHeight: getIslandGroundHeight,
-  });
+  // Lazy-loaded like the other subsystems: traffic/noobs/landmark meshes
+  // pop in during the intro sweep. Pre-load stubs must be passthrough-safe
+  // because walk physics calls resolveStaticColliders every frame.
+  const physicsSandbox = (() => {
+    let impl = null;
+    import("./physics_sandbox.js")
+      .then((m) => {
+        impl = m.createPhysicsSandboxSystem(scene, {
+          maxAniso,
+          getGroundHeight: getIslandGroundHeight,
+        });
+      })
+      .catch(() => {});
+    const stubDefaults = {
+      getKinematicVehicles: () => [],
+      getNoobNpcs: () => [],
+      getStaticColliders: () => [],
+      resolveStaticColliders: (x, z) => [x, z],
+      getNearbyInteraction: () => null,
+      handleClickPoint: () => null,
+      triggerInteractionAt: () => null,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   // Lazy audio: the engine (~100KB) loads as its own chunk after first
   // paint instead of blocking the entry bundle. Until it arrives, calls
   // are safe no-ops (or stub defaults for the audio-menu getters, which
