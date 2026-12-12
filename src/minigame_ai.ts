@@ -133,7 +133,9 @@ async function callSingleFlashLiteModel(opts: {
     systemPrompt: opts.systemPrompt,
     userText: opts.userPrompt,
     temperature: 0.3,
-    maxTokens: 256,
+    // Reasoning models on some gateways spend most of the budget thinking
+    // before emitting content, so keep generous headroom for the tiny JSON.
+    maxTokens: 1024,
     timeoutMs: opts.timeoutMs,
   });
   if (!res.ok) {
