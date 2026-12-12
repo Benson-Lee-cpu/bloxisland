@@ -6292,6 +6292,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     ndcX: 0,
     ndcY: 0,
     isMouse: false,
+    lastUpdateMs: 0,
   };
 
   function updateFpAimFromClient(clientX, clientY) {
@@ -6300,6 +6301,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     fpAim.ndcX = Math.max(-1, Math.min(1, ((clientX - rect.left) / rect.width) * 2 - 1));
     fpAim.ndcY = Math.max(-1, Math.min(1, -((clientY - rect.top) / rect.height) * 2 + 1));
     fpAim.isMouse = true;
+    fpAim.lastUpdateMs = performance.now();
   }
 
   window.addEventListener(
@@ -6735,7 +6737,21 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       ) {
         e.preventDefault();
         if (e.code) pressedKeys.add(e.code);
-        weaponsSystem.triggerAttack();
+        // Keyboard fire should not inherit a stale mouse-aim point from
+        // minutes ago: if the aim point hasn't been refreshed recently
+        // (and we're not pointer-locked), recenter it so held-F shots go
+        // where the camera actually points. Fresh mouse aim is respected.
+        const aimStale =
+          document.pointerLockElement !== canvas &&
+          (!fpAim.isMouse || performance.now() - (fpAim.lastUpdateMs || 0) > 3000);
+        if (aimStale) {
+          fpAim.ndcX = 0;
+          fpAim.ndcY = 0;
+          fpAim.isMouse = false;
+          weaponsSystem.triggerAttack({ aimNdcX: 0, aimNdcY: 0 });
+        } else {
+          weaponsSystem.triggerAttack();
+        }
       }
       return;
     }
