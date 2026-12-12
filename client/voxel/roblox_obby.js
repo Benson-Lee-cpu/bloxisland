@@ -1002,9 +1002,10 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       head.position.set(0, 0, 1.05);
       grp.add(shaft, head);
       const off = Math.min(cp.hw || 2.7, cp.hd || 2.7) * 0.62;
-      const baseY = cp.yTop + 1.3;
+      const baseY = cp.yTop + 2.05;
       grp.position.set(cp.x + (dx / len) * off, baseY, cp.z + (dz / len) * off);
       grp.rotation.y = Math.atan2(dx, dz);
+      grp.scale.setScalar(0.75);
       root.add(grp);
       checkpointArrows.push({ group: grp, baseY, phase: i * 0.9 });
     }
