@@ -66,7 +66,6 @@ import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
 import { createGtaVehicleSystem } from "./gta_vehicles.js";
 import { createGta6RobloxSystem } from "./gta6_roblox.js";
-import { createWeaponsSystem } from "./weapons_system.js";
 import {
   Vox,
   buildCreationGroup,
@@ -3010,15 +3009,46 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   });
   gta6System.setOnChange((st) => callbacks.onGta6StateChange?.(st));
 
-  const weaponsSystem = createWeaponsSystem(scene, {
-    getGroundHeight: getIslandGroundHeight,
-    onGameEvent: callbacks.onGameEvent,
-    audioEngine,
-    onWeaponStateChange: (st) => callbacks.onWeaponStateChange?.(st),
-    onWeaponHit: (hit) => {
-      callbacks.onGameEvent?.(`${hit.weaponName} hit ${hit.targetName} (-${hit.damage})!`);
-    },
-  });
+  // Lazy weapons system (same split pattern as audio/huss/interactive):
+  // pedestals pop in a frame or two after first paint, during the intro
+  // sweep, well before the player can reach them.
+  const weaponsSystem = (() => {
+    let impl = null;
+    import("./weapons_system.js")
+      .then((m) => {
+        impl = m.createWeaponsSystem(scene, {
+          getGroundHeight: getIslandGroundHeight,
+          onGameEvent: callbacks.onGameEvent,
+          audioEngine,
+          onWeaponStateChange: (st) => callbacks.onWeaponStateChange?.(st),
+          onWeaponHit: (hit) => {
+            callbacks.onGameEvent?.(`${hit.weaponName} hit ${hit.targetName} (-${hit.damage})!`);
+          },
+        });
+      })
+      .catch(() => {});
+    const stubDefaults = {
+      hasEquippedWeapon: () => false,
+      isGunEquipped: () => false,
+      getHudState: () => null,
+      getPedestals: () => [],
+      getNearbyInteraction: () => null,
+      triggerInteractionAt: () => null,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
 
   // Scattered scenic perimeter Meadow Groves + Coastal Shoreline Boulders (batched into 1 static mesh)
   const perimeterTreesGroup = new THREE.Group();
@@ -3706,12 +3736,18 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           if (desiredCamY > topY) continue;
           consider(segCircleHit(sc.x, sc.z, (sc.isTree ? 0.55 : sc.isCoastalRock ? 1.1 : 0.7) * s));
         }
-        // Obby tower platforms (steps/bridges the orbit camera can clip)
+        // Obby tower platforms (steps/bridges the orbit camera can clip).
+        // Use each mesh's LIVE rotation.y (converting mesh yaw to our OBB
+        // convention: right axis (-cosY, sinY) must align with the mesh's
+        // local +X after rotY, i.e. Y = rotY + PI; the box is symmetric so
+        // the flipped forward axis is equivalent). Moving platforms also
+        // expose live x/z the same way.
         const obbyPlats = obbySystem.getPlatforms?.() || [];
         for (let i = 0; i < obbyPlats.length; i++) {
           const p = obbyPlats[i];
           if (desiredCamY > p.yTop + 0.25) continue;
-          consider(segObbHit(p.x, p.z, 0, p.hw, p.hd));
+          const meshYaw = p.mesh?.rotation?.y || 0;
+          consider(segObbHit(p.x, p.z, meshYaw + Math.PI, p.hw, p.hd));
         }
         // Stage 4 rotating sweeper beam: OBB along the beam's live angle
         // (beam local +X maps to world (cosA, -sinA) = right axis at yaw A+PI).

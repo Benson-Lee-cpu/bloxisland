@@ -20,9 +20,9 @@ export default defineConfig({
             { name: "three", test: /node_modules[\/\\]three[\/\\]/ },
             {
               name: "game-systems",
-              // audio/huss/interactive are dynamically imported (lazy) and
-              // must stay out of this eager chunk.
-              test: /client[\/\\]voxel[\/\\](?!meadow_engine\.js|vox\.js|island_geo\.js|sky_dome\.js|signboard\.js|vehicle_physics\.js|audio_engine\.js|huss_scene\.js|interactive_games\.js)/,
+              // audio/huss/interactive/weapons are dynamically imported
+              // (lazy) and must stay out of this eager chunk.
+              test: /client[\/\\]voxel[\/\\](?!meadow_engine\.js|vox\.js|island_geo\.js|sky_dome\.js|signboard\.js|vehicle_physics\.js|audio_engine\.js|huss_scene\.js|interactive_games\.js|weapons_system\.js)/,
             },
           ],
         },
