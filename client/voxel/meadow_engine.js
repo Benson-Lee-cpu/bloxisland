@@ -61,7 +61,6 @@ function queueInteractiveController(ent, creation, group) {
   });
 }
 import { createRobloxObbySystem } from "./roblox_obby.js";
-import { createRobloxGamesSystem } from "./roblox_games.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
 import { createGta6RobloxSystem } from "./gta6_roblox.js";
@@ -2921,7 +2920,62 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   // Playable 7-Stage Roblox Mega Obby Park in South Green
   const obbySystem = createRobloxObbySystem(scene, maxAniso);
   // 4 Additional Popular Playable Roblox Games (Pet Simulator 99, DOORS, Natural Disaster Survival, Blox Fruits)
-  const gamesSystem = createRobloxGamesSystem(scene, maxAniso);
+  // Lazy Roblox games suite (pet sim / DOORS / disaster / blox fruits):
+  // same proxy pattern as audio/huss/weapons/gta. The zone props pop in
+  // during the intro sweep, long before the player can reach a game park.
+  const gamesSystem = (() => {
+    let impl = null;
+    import("./roblox_games.js")
+      .then((m) => {
+        impl = m.createRobloxGamesSystem(scene, maxAniso);
+      })
+      .catch(() => {});
+    const idleStep = {
+      activeZoneId: null,
+      surfaceY: -Infinity,
+      climbing: false,
+      respawnPos: null,
+      speedMult: 1,
+      jumpMult: 1,
+    };
+    // Mirror of GAME_ZONES clearance rects in roblox_games.js (keep in
+    // sync): perimeter scenery placement runs synchronously at init,
+    // before the lazy module arrives, and must still respect park zones.
+    const gameClearanceRects = [
+      { cx: 88, cz: 0, rx: 20, rz: 20 },
+      { cx: -88, cz: 0, rx: 16, rz: 24 },
+      { cx: -46, cz: -82, rx: 19, rz: 19 },
+      { cx: 46, cz: -82, rx: 19, rz: 19 },
+    ];
+    const stubDefaults = {
+      stepPlayer: () => idleStep,
+      getGameSpawn: () => null,
+      getStats: () => ({
+        coins: 60,
+        bounty: 0,
+        survivals: 0,
+        doorsEscapes: 0,
+        equippedFruit: null,
+        petNames: [],
+      }),
+      isPointInAnyGameClearance: (x, z) =>
+        gameClearanceRects.some((r) => Math.abs(x - r.cx) <= r.rx && Math.abs(z - r.cz) <= r.rz),
+      triggerQuickAction: () => null,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   // Viral AI Roblox "HUSS! HUSS! HUSS!" Scene (Streetball Grind Court + Mayor's Goldfish Party + Meme Billboards)
   // Lazy HUSS scene (same pattern as the audio engine): loads as its own
   // chunk after first paint; pre-load calls are safe no-ops.

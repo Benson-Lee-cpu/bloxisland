@@ -20,9 +20,10 @@ export default defineConfig({
             { name: "three", test: /node_modules[\/\\]three[\/\\]/ },
             {
               name: "game-systems",
-              // audio/huss/interactive/weapons/gta_vehicles are dynamically
-              // imported (lazy) and must stay out of this eager chunk.
-              test: /client[\/\\]voxel[\/\\](?!meadow_engine\.js|vox\.js|island_geo\.js|sky_dome\.js|signboard\.js|vehicle_physics\.js|audio_engine\.js|huss_scene\.js|interactive_games\.js|weapons_system\.js|gta_vehicles\.js)/,
+              // audio/huss/interactive/weapons/gta_vehicles/roblox_games
+              // are dynamically imported (lazy) and must stay out of this
+              // eager chunk.
+              test: /client[\/\\]voxel[\/\\](?!meadow_engine\.js|vox\.js|island_geo\.js|sky_dome\.js|signboard\.js|vehicle_physics\.js|audio_engine\.js|huss_scene\.js|interactive_games\.js|weapons_system\.js|gta_vehicles\.js|roblox_games\.js)/,
             },
           ],
         },
