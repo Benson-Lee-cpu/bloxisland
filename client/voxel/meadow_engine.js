@@ -4469,6 +4469,16 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   );
   meteorHeads.frustumCulled = false;
   meteorGroup.add(meteorHeads);
+  const glowCanvas = document.createElement("canvas");
+  glowCanvas.width = glowCanvas.height = 64;
+  const glowCtx = glowCanvas.getContext("2d");
+  const glowGrad = glowCtx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  glowGrad.addColorStop(0, "rgba(255,255,255,1)");
+  glowGrad.addColorStop(0.35, "rgba(190,215,255,0.55)");
+  glowGrad.addColorStop(1, "rgba(160,190,255,0)");
+  glowCtx.fillStyle = glowGrad;
+  glowCtx.fillRect(0, 0, 64, 64);
+  const meteorGlowTex = new THREE.CanvasTexture(glowCanvas);
   const meteors = [];
   for (let i = 0; i < 3; i++) {
     const trailPos = new Float32Array(METEOR_TRAIL * 3);
@@ -4489,6 +4499,18 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     line.frustumCulled = false;
     line.visible = false;
     meteorGroup.add(line);
+    const sprMat = new THREE.SpriteMaterial({
+      map: meteorGlowTex,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: false,
+    });
+    const spr = new THREE.Sprite(sprMat);
+    spr.scale.setScalar(17);
+    spr.visible = false;
+    meteorGroup.add(spr);
     meteors.push({
       active: false,
       life: 0,
@@ -4500,6 +4522,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       trailPos,
       trailCol,
       trailGeo,
+      spr,
+      sprMat,
     });
   }
   let meteorTimer = 1.2;
@@ -4520,6 +4544,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     m.hist.length = 0;
     m.active = true;
     m.line.visible = true;
+    m.spr.visible = true;
   };
   const stepNightSky = (dt, t) => {
     const nightMix = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;
@@ -4561,6 +4586,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       if (m.life <= 0) {
         m.active = false;
         m.line.visible = false;
+        m.spr.visible = false;
         meteorHeadPos[mi * 3 + 1] = -999;
         headsDirty = true;
         return;
@@ -4589,6 +4615,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       meteorHeadCol[mi * 3] = 1.2 * fade;
       meteorHeadCol[mi * 3 + 1] = 1.3 * fade;
       meteorHeadCol[mi * 3 + 2] = 1.5 * fade;
+      m.spr.position.copy(m.pos);
+      m.sprMat.opacity = fade * 0.9;
       headsDirty = true;
     });
     if (headsDirty) {
