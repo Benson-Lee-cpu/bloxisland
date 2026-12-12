@@ -3944,6 +3944,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   });
   const STAR_TOTAL = stars.length;
   let starsCollected = 0;
+  const MISSION_TARGET = 5;
+  let missionProgress = 0;
+  let missionAnnounced = false;
+  let missionComplete = false;
   const randomStarSpot = () => {
     for (let tries = 0; tries < 12; tries++) {
       const a = Math.random() * Math.PI * 2;
@@ -3984,6 +3988,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let greetCooldownUntil = 0;
   let greetScanAcc = 0;
   const stepExtraLife = (dt, t, px, pz) => {
+    // Daily star mission announcement (once, shortly after arrival)
+    if (!missionAnnounced && t > 8) {
+      missionAnnounced = true;
+      callbacks?.onGameEvent?.(`⭐ Daily Mission: collect ${MISSION_TARGET} stars hidden around town!`);
+      const hudEl0 = document.getElementById("obby-hud");
+      if (hudEl0) hudEl0.dataset.dailyMission = `0/${MISSION_TARGET}`;
+    }
     // Stars: spin, bob, collect, respawn somewhere new
     for (const st of stars) {
       if (!st.active) {
@@ -4015,6 +4026,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         );
         const hudEl = document.getElementById("obby-hud");
         if (hudEl) hudEl.dataset.starsCollected = String(starsCollected);
+        if (!missionComplete) {
+          missionProgress = Math.min(MISSION_TARGET, missionProgress + 1);
+          if (hudEl) hudEl.dataset.dailyMission = `${missionProgress}/${MISSION_TARGET}`;
+          if (missionProgress >= MISSION_TARGET) {
+            missionComplete = true;
+            burstConfetti(px, getIslandGroundHeight(px, pz) + 3.2, pz);
+            callbacks?.onGameEvent?.("🎁 Daily Mission Complete! (+50 coins)");
+          }
+        }
       }
     }
     // Villager greetings when strolling close (throttled)
@@ -4224,6 +4244,72 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     rentalBoat.rotation.y = pierYaw + Math.PI / 2 + 0.18 + Math.sin(t * 0.3) * 0.03;
     void hrx;
     void hrz;
+  };
+
+  // --- Night sky: starfield + moon that fade in with the time-of-day nightMix ---
+  const STARFIELD_N = 700;
+  const starfieldPos = new Float32Array(STARFIELD_N * 3);
+  for (let i = 0; i < STARFIELD_N; i++) {
+    const az = Math.random() * Math.PI * 2;
+    const el = Math.asin(0.06 + Math.random() * 0.94);
+    starfieldPos[i * 3] = Math.cos(el) * Math.cos(az) * 400;
+    starfieldPos[i * 3 + 1] = Math.sin(el) * 400;
+    starfieldPos[i * 3 + 2] = Math.cos(el) * Math.sin(az) * 400;
+  }
+  const starfieldGeo = new THREE.BufferGeometry();
+  starfieldGeo.setAttribute("position", new THREE.BufferAttribute(starfieldPos, 3));
+  const starfieldMat = new THREE.PointsMaterial({
+    color: 0xdceaff,
+    size: 1.7,
+    sizeAttenuation: false,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+    fog: false,
+  });
+  const starfield = new THREE.Points(starfieldGeo, starfieldMat);
+  starfield.frustumCulled = false;
+  attractionsGroup.add(starfield);
+  const moonGroup = new THREE.Group();
+  const moonMat = new THREE.MeshBasicMaterial({
+    color: 0xf4f7ff,
+    transparent: true,
+    opacity: 0,
+    fog: false,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const moonDisc = new THREE.Mesh(new THREE.CircleGeometry(17, 32), moonMat);
+  moonGroup.add(moonDisc);
+  const moonGlowMat = new THREE.MeshBasicMaterial({
+    color: 0xbfd4ff,
+    transparent: true,
+    opacity: 0,
+    fog: false,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const moonGlow = new THREE.Mesh(new THREE.CircleGeometry(31, 32), moonGlowMat);
+  moonGlow.position.z = -0.6;
+  moonGroup.add(moonGlow);
+  attractionsGroup.add(moonGroup);
+  const MOON_DIR = new THREE.Vector3(-56, 98, -64).normalize();
+  let nightSkyTick = 0;
+  const stepNightSky = (dt, t) => {
+    const nightMix = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;
+    starfield.position.set(fp.x, 0, fp.z);
+    starfieldMat.opacity = nightMix * (0.82 + 0.18 * Math.sin(t * 1.7));
+    starfield.visible = nightMix > 0.03;
+    moonGroup.position.set(fp.x + MOON_DIR.x * 400, MOON_DIR.y * 400, fp.z + MOON_DIR.z * 400);
+    moonGroup.lookAt(fp.x, 0, fp.z);
+    moonMat.opacity = nightMix * 0.95;
+    moonGlowMat.opacity = nightMix * 0.22;
+    moonGroup.visible = nightMix > 0.03;
+    nightSkyTick = (nightSkyTick + 1) % 30;
+    if (nightSkyTick === 0) {
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl) hudEl.dataset.nightMix = nightMix.toFixed(2);
+    }
   };
 
   // --- More life: fireflies, photo frames, beach treasure digs ---
@@ -8421,6 +8507,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     stepExtraLife(dt, t, fp.x, fp.z);
     stepAttractions2(dt, t, fp.x, fp.z);
     stepAttractions3(dt, t);
+    stepNightSky(dt, t);
     const activeTimeCfg = TIME_OF_DAY_PRESETS[currentTimeOfDay] || TIME_OF_DAY_PRESETS.huss;
     seasonsSystem.update(dt, t, preFocusX, preFocusZ, {
       nightMix: activeTimeCfg.nightMix ?? 0.35,
