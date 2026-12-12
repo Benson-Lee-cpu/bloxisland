@@ -73,7 +73,10 @@ export async function callOpenAiChatCompletion(opts: {
       { role: "system", content: opts.systemPrompt },
       { role: "user", content: userContent },
     ],
-    stream: false,
+    // Streaming is required, not optional: some OpenAI-compatible gateways
+    // (e.g. THU) return `content: null` plus a hallucinated tool_call in
+    // non-streaming mode, while streamed deltas carry the real text output.
+    stream: true,
   };
   if (typeof opts.temperature === "number") body.temperature = opts.temperature;
   if (opts.maxTokens > 0) body.max_tokens = opts.maxTokens;
@@ -89,9 +92,9 @@ export async function callOpenAiChatCompletion(opts: {
       },
       body: JSON.stringify(body),
     });
-    clearTimeout(timer);
 
     if (!res.ok) {
+      clearTimeout(timer);
       const errBody = await res.text().catch(() => "");
       let reason = `HTTP ${res.status}: ${redactSecrets(errBody.slice(0, 200), [opts.apiKey])}`;
       try {
@@ -107,14 +110,99 @@ export async function callOpenAiChatCompletion(opts: {
       return { ok: false, httpStatus: res.status, errorBody: errBody, reason };
     }
 
+    const contentType = res.headers.get("content-type") ?? "";
+    if (contentType.includes("text/event-stream") && res.body) {
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let content = "";
+      let reasoning = "";
+      let finishReason: string | null = null;
+      let firstChunkMs = 0;
+      let streamError: string | null = null;
+      let streamDone = false;
+      while (!streamDone) {
+        const { done: readDone, value } = await reader.read();
+        if (readDone) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const dataPayload = trimmed.slice(5).trim();
+          if (dataPayload === "[DONE]") {
+            streamDone = true;
+            break;
+          }
+          if (!dataPayload) continue;
+          let chunk: {
+            error?: { message?: string } | string;
+            choices?: {
+              finish_reason?: string | null;
+              delta?: {
+                content?: string | null;
+                reasoning_content?: string | null;
+                reasoning?: string | null;
+              };
+            }[];
+          };
+          try {
+            chunk = JSON.parse(dataPayload);
+          } catch {
+            continue;
+          }
+          if (chunk?.error) {
+            const errMsg =
+              typeof chunk.error === "string"
+                ? chunk.error
+                : (chunk.error.message ?? JSON.stringify(chunk.error));
+            streamError = redactSecrets(errMsg, [opts.apiKey]).slice(0, 200);
+            streamDone = true;
+            break;
+          }
+          const choice = chunk?.choices?.[0];
+          if (!choice) continue;
+          if (typeof choice.finish_reason === "string") {
+            finishReason = choice.finish_reason;
+          }
+          const delta = choice.delta ?? {};
+          if (typeof delta.content === "string" && delta.content) {
+            if (!firstChunkMs) firstChunkMs = Date.now() - t0;
+            content += delta.content;
+          }
+          if (typeof delta.reasoning_content === "string") {
+            reasoning += delta.reasoning_content;
+          } else if (typeof delta.reasoning === "string") {
+            reasoning += delta.reasoning;
+          }
+        }
+      }
+      clearTimeout(timer);
+      if (streamError) {
+        return { ok: false, reason: `Stream error: ${streamError}` };
+      }
+      return {
+        ok: true,
+        rawText: content.trim() || reasoning.trim(),
+        blockReason: null,
+        finishReason,
+        firstChunkMs: firstChunkMs || Date.now() - t0,
+      };
+    }
+
+    // Non-streaming fallback for gateways that ignore `stream: true`.
     const payload = (await res.json()) as {
       choices?: {
         finish_reason?: string;
         message?: {
           content?: string | { type?: string; text?: string }[] | null;
+          reasoning_content?: string | null;
+          reasoning?: string | null;
         };
       }[];
     };
+    clearTimeout(timer);
     const choice = payload.choices?.[0];
     const content = choice?.message?.content;
     let rawText = "";
@@ -124,6 +212,10 @@ export async function callOpenAiChatCompletion(opts: {
       rawText = content
         .map((p) => (typeof p?.text === "string" ? p.text : ""))
         .join("");
+    }
+    if (!rawText.trim()) {
+      const rc = choice?.message?.reasoning_content ?? choice?.message?.reasoning;
+      if (typeof rc === "string") rawText = rc;
     }
     return {
       ok: true,

@@ -207,7 +207,7 @@ function showToast(text, durationMs = 4200) {
 
 function renderActiveJobLabel() {
   if (buildingPillSub) {
-    buildingPillSub.textContent = "Being built with Gemini 4 Hydrogen";
+    buildingPillSub.textContent = "Being built by the AI model";
   }
   if (!activeJob) {
     buildingPillLabel.textContent = "Approving query…";
@@ -1564,7 +1564,7 @@ sculptBtn.addEventListener("click", async () => {
   sculptBtn.disabled = true;
   buildingPillLabel.textContent = "Approving query…";
   if (buildingPillSub) {
-    buildingPillSub.textContent = "Being built with Gemini 4 Hydrogen";
+    buildingPillSub.textContent = "Being built by the AI model";
   }
   syncDockUI();
 
