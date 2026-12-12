@@ -3903,6 +3903,170 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     return best;
   };
 
+  // --- Extra life: star hunt, villager greetings, passing drizzle ---
+  const STAR_SPOTS = [
+    [3, 8],
+    [10, 12],
+    [-44, -14],
+    [-10, 34],
+    [-52, -8],
+    [-7, -56],
+    [68, 41],
+    [9, 2],
+    [38, 0],
+    [0, -40],
+    [-30, -12],
+    pierPoint(70),
+  ];
+  const starMat = attrMat(0xffcf3f, { emissive: 0xffb703, emissiveIntensity: 1.5, roughness: 0.3, metalness: 0.4 });
+  const starGeo = new THREE.OctahedronGeometry(0.55);
+  const stars = STAR_SPOTS.map(([sx, sz], i) => {
+    const mesh = new THREE.Mesh(starGeo, starMat);
+    const sy = getIslandGroundHeight(sx, sz) + 1.5;
+    mesh.position.set(sx, sy, sz);
+    mesh.castShadow = true;
+    attractionsGroup.add(mesh);
+    return { mesh, x: sx, z: sz, y: sy, phase: i * 1.3, active: true, respawnT: 0 };
+  });
+  const STAR_TOTAL = stars.length;
+  let starsCollected = 0;
+  const randomStarSpot = () => {
+    for (let tries = 0; tries < 12; tries++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 24 + Math.random() * 85;
+      const sx = Math.cos(a) * r;
+      const sz = Math.sin(a) * r;
+      if (getIslandInlandMargin(sx, sz) < 6) continue;
+      if (obbySystem.isPointInParkClearance(sx, sz) || gamesSystem.isPointInAnyGameClearance(sx, sz)) continue;
+      return [sx, sz];
+    }
+    return STAR_SPOTS[(Math.random() * STAR_SPOTS.length) | 0];
+  };
+  const DRIZZLE_N = 260;
+  const drizzlePos = new Float32Array(DRIZZLE_N * 3);
+  const drizzleGeo = new THREE.BufferGeometry();
+  drizzleGeo.setAttribute("position", new THREE.BufferAttribute(drizzlePos, 3));
+  const drizzle = new THREE.Points(
+    drizzleGeo,
+    new THREE.PointsMaterial({ color: 0xa5d8ff, size: 0.08, transparent: true, opacity: 0.55, depthWrite: false }),
+  );
+  drizzle.frustumCulled = false;
+  drizzle.visible = false;
+  attractionsGroup.add(drizzle);
+  let drizzleUntil = 0;
+  let nextDrizzleT = 38;
+  let drizzleCx = 0;
+  let drizzleCz = 0;
+  const GREETINGS = [
+    "Hi there!",
+    "Hey! Nice day, huh?",
+    "Hello, friend!",
+    "Great day for a stroll!",
+    "Have you seen the new balloons?",
+    "Boing means boing!",
+    "Lovely weather we're having!",
+    "Oof! …I mean, hello!",
+  ];
+  let greetCooldownUntil = 0;
+  let greetScanAcc = 0;
+  const stepExtraLife = (dt, t, px, pz) => {
+    // Stars: spin, bob, collect, respawn somewhere new
+    for (const st of stars) {
+      if (!st.active) {
+        st.respawnT -= dt;
+        if (st.respawnT <= 0) {
+          const [sx, sz] =
+            Math.random() < 0.5
+              ? STAR_SPOTS[(Math.random() * STAR_SPOTS.length) | 0]
+              : randomStarSpot();
+          st.x = sx;
+          st.z = sz;
+          st.y = getIslandGroundHeight(sx, sz) + 1.5;
+          st.mesh.position.set(sx, st.y, sz);
+          st.mesh.visible = true;
+          st.active = true;
+        }
+        continue;
+      }
+      st.mesh.rotation.y += dt * 2.4;
+      st.mesh.position.y = st.y + Math.sin(t * 2 + st.phase) * 0.25;
+      if (Math.hypot(px - st.x, pz - st.z) < 2.6) {
+        st.active = false;
+        st.mesh.visible = false;
+        st.respawnT = 60 + Math.random() * 45;
+        starsCollected++;
+        burstConfetti(st.x, st.y + 1.2, st.z);
+        callbacks?.onGameEvent?.(
+          `⭐ Star collected! (${starsCollected} total — ${STAR_TOTAL} hidden around town)`,
+        );
+        const hudEl = document.getElementById("obby-hud");
+        if (hudEl) hudEl.dataset.starsCollected = String(starsCollected);
+      }
+    }
+    // Villager greetings when strolling close (throttled)
+    greetScanAcc += dt;
+    if (greetScanAcc > 3 && t > greetCooldownUntil) {
+      greetScanAcc = 0;
+      let bestName = "";
+      let bestD = 3.4;
+      for (const ag of villagerAgents.values()) {
+        if (typeof ag.x !== "number" || typeof ag.z !== "number") continue;
+        const d = Math.hypot(px - ag.x, pz - ag.z);
+        if (d < bestD) {
+          bestD = d;
+          bestName = ag.data?.name || ag.name || "Villager";
+        }
+      }
+      if (bestName) {
+        greetCooldownUntil = t + 16 + Math.random() * 14;
+        callbacks?.onGameEvent?.(
+          `👋 ${bestName}: ${GREETINGS[(Math.random() * GREETINGS.length) | 0]}`,
+        );
+      }
+    }
+    // Passing drizzle showers that follow the player for a while
+    if (t > nextDrizzleT && t > drizzleUntil) {
+      drizzleUntil = t + 26;
+      nextDrizzleT = t + 150 + Math.random() * 160;
+      drizzle.visible = true;
+      drizzleCx = px;
+      drizzleCz = pz;
+      for (let i = 0; i < DRIZZLE_N; i++) {
+        drizzlePos[i * 3] = px + (Math.random() - 0.5) * 34;
+        drizzlePos[i * 3 + 1] = 9 + Math.random() * 4;
+        drizzlePos[i * 3 + 2] = pz + (Math.random() - 0.5) * 34;
+      }
+      drizzleGeo.attributes.position.needsUpdate = true;
+      callbacks?.onGameEvent?.("🌦 A light shower passes over Bloxville!");
+    }
+    if (drizzle.visible) {
+      if (t > drizzleUntil) {
+        drizzle.visible = false;
+      } else {
+        if (Math.hypot(px - drizzleCx, pz - drizzleCz) > 14) {
+          drizzleCx = px;
+          drizzleCz = pz;
+        }
+        const span = 34;
+        for (let i = 0; i < DRIZZLE_N; i++) {
+          let ry = drizzlePos[i * 3 + 1] - 9.5 * dt;
+          let rx = drizzlePos[i * 3] + dt * 1.2;
+          let rz = drizzlePos[i * 3 + 2];
+          if (rx - px > span / 2) rx -= span;
+          else if (rx - px < -span / 2) rx += span;
+          if (rz - pz > span / 2) rz -= span;
+          else if (rz - pz < -span / 2) rz += span;
+          const gy = getIslandGroundHeight(rx, rz);
+          if (ry < gy + 0.1) ry = gy + 9 + Math.random() * 3;
+          drizzlePos[i * 3] = rx;
+          drizzlePos[i * 3 + 1] = ry;
+          drizzlePos[i * 3 + 2] = rz;
+        }
+        drizzleGeo.attributes.position.needsUpdate = true;
+      }
+    }
+  };
+
   // Shared voxel prototypes for the 6 path styles
   const flagstoneProtos = [0, 1, 2].map((variant) => {
     const fv = new Vox(410 + variant * 17);
@@ -8750,6 +8914,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             onReward: (_amt, msg) => callbacks.onGameEvent?.(msg),
           });
           stepAttractions(dt, t, fp.x, fp.z);
+          stepExtraLife(dt, t, fp.x, fp.z);
           fp.jumpMult = gamesRes.jumpMult || 1.0;
 
           const respawnPos = obbyRes.killed || obbyRes.warpedToStart ? obbyRes.respawnPos : gamesRes.respawnPos;
