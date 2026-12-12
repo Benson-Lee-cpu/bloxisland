@@ -504,6 +504,9 @@ engine = createMeadowWorldEngine(
         if (typeof state.playerY === "number") {
           obbyHud.dataset.playerY = state.playerY.toFixed(1);
         }
+        if (typeof state.nextKillDist === "number") {
+          obbyHud.dataset.nextKillDist = state.nextKillDist.toFixed(1);
+        }
       }
       if (obbyStageDotsEl && state) {
         obbyStageDotsEl.querySelectorAll(".obby-stage-dot").forEach((dot) => {

@@ -4293,7 +4293,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   moonGlow.position.z = -0.6;
   moonGroup.add(moonGlow);
   attractionsGroup.add(moonGroup);
-  const MOON_DIR = new THREE.Vector3(-56, 98, -64).normalize();
+  const MOON_DIR = new THREE.Vector3(-56, 52, -64).normalize();
   let nightSkyTick = 0;
   const stepNightSky = (dt, t) => {
     const nightMix = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;

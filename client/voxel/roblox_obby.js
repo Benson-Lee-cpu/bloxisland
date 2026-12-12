@@ -1508,8 +1508,19 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       }
     }
 
+    // Stage 2 assist: distance to the next lava kill-brick ahead on the bridge.
+    let nextKillDist = -1;
+    if (currentStage === 2) {
+      let bestKill = Infinity;
+      for (const kb of killBoxes) {
+        const dx = kb.x - px;
+        if (dx > 0 && Math.abs(kb.z - pz) < 2.2 && dx < bestKill) bestKill = dx;
+      }
+      if (bestKill !== Infinity) nextKillDist = bestKill;
+    }
+
     // Notify HUD whenever visibility/stage/tile-state/height-band changes
-    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}`;
+    const stateKey = `${nearObby ? 1 : 0}|${currentStage}|${won ? 1 : 0}|${nextTileSolid ? 1 : 0}${nextTileWarning ? 1 : 0}${currentTileSolid ? 1 : 0}|${Math.round(feetY * 2)}|${nextKillDist < 0 ? -1 : Math.round(nextKillDist * 2)}`;
     if (stateKey !== lastReportedKey) {
       lastReportedKey = stateKey;
       callbacks.onObbyStateChange?.({
@@ -1522,6 +1533,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
         nextTileWarning,
         currentTileSolid,
         playerY: feetY,
+        nextKillDist,
       });
     }
 
@@ -1542,6 +1554,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       nextTileWarning,
       currentTileSolid,
       playerY: feetY,
+      nextKillDist,
     };
   }
 
