@@ -23,7 +23,6 @@ import {
 import { INTERACTIVE_HIT_LAYER, createInteractiveController } from "./interactive_games.js";
 import { createRobloxObbySystem } from "./roblox_obby.js";
 import { createRobloxGamesSystem } from "./roblox_games.js";
-import { createHussSceneSystem } from "./huss_scene.js";
 import { createSeasonsAtmosphereSystem } from "./seasons_system.js";
 import { createPhysicsSandboxSystem, GRAVITY } from "./physics_sandbox.js";
 import { createGtaVehicleSystem } from "./gta_vehicles.js";
@@ -2880,7 +2879,33 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   // 4 Additional Popular Playable Roblox Games (Pet Simulator 99, DOORS, Natural Disaster Survival, Blox Fruits)
   const gamesSystem = createRobloxGamesSystem(scene, maxAniso);
   // Viral AI Roblox "HUSS! HUSS! HUSS!" Scene (Streetball Grind Court + Mayor's Goldfish Party + Meme Billboards)
-  const hussSystem = createHussSceneSystem(scene, maxAniso);
+  // Lazy HUSS scene (same pattern as the audio engine): loads as its own
+  // chunk after first paint; pre-load calls are safe no-ops.
+  const hussSystem = (() => {
+    let impl = null;
+    import("./huss_scene.js")
+      .then((m) => {
+        impl = m.createHussSceneSystem(scene, maxAniso);
+      })
+      .catch(() => {});
+    const stubDefaults = {
+      COURT_POS: { x: 10.6, z: 8.6 },
+      isHussActive: () => false,
+    };
+    return new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          if (impl) {
+            const v = impl[prop];
+            return typeof v === "function" ? v.bind(impl) : v;
+          }
+          if (prop in stubDefaults) return stubDefaults[prop];
+          return () => undefined;
+        },
+      },
+    );
+  })();
   // Four-Season Dynamic Atmosphere & Global GPU Air Particle System (THREE.Points)
   const seasonsSystem = createSeasonsAtmosphereSystem(scene, {
     isSoftwareGpu,
@@ -3625,6 +3650,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           if (desiredCamY > topY) continue;
           consider(segCircleHit(sc.x, sc.z, (sc.isTree ? 0.55 : sc.isCoastalRock ? 1.1 : 0.7) * s));
         }
+        // Obby tower platforms (steps/bridges the orbit camera can clip)
+        const obbyPlats = obbySystem.getPlatforms?.() || [];
+        for (let i = 0; i < obbyPlats.length; i++) {
+          const p = obbyPlats[i];
+          if (desiredCamY > p.yTop + 0.25) continue;
+          consider(segObbHit(p.x, p.z, 0, p.hw, p.hd));
+        }
         if (hitD < segLen) {
           camX = pivotX + ux * hitD;
           camZ = pivotZ + uz * hitD;
@@ -4126,7 +4158,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
     if (treeChanged) rebuildActivePerimeterMesh(nowMs);
 
-    if (smashedCount > 0) {
+    // Crash audio only when the impact is near the player — town traffic
+    // shatters things constantly across the island and shouldn't be
+    // audible (or alarming) from the other side of the map.
+    if (smashedCount > 0 && Math.hypot(px - fp.x, pz - fp.z) < 30) {
       audioEngine.playBlockCrash(0.85);
     }
     return { smashedCount, hitBuilding };
@@ -7090,7 +7125,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           const tvx = Math.sin(tv.yaw || 0) * tvSpd;
           const tvz = Math.cos(tv.yaw || 0) * tvSpd;
           if (cr.triggerShatter(tvx * 0.85, 5.2, tvz * 0.85)) {
-            audioEngine.playBlockCrash(0.7);
+            if (Math.hypot(cr.x - fp.x, cr.z - fp.z) < 30) audioEngine.playBlockCrash(0.7);
           }
           break;
         }
@@ -8711,6 +8746,11 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       pyaw: fp.active ? fp.yaw : cam.az,
       fpActive: fp.active,
       vehicles: gtaVehicles.getVehicleMarkers(),
+      weaponPeds: (weaponsSystem.getPedestals?.() || []).map((p) => ({
+        x: p.x,
+        z: p.z,
+        available: Boolean(p.available),
+      })),
     }),
     playBuildReadyChime: () => audioEngine.playPickup(),
     toggleAudioMute: () => audioEngine.toggleMute(),

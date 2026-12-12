@@ -1505,6 +1505,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
     root,
     update,
     stepPlayer,
+    getPlatforms: () => platforms,
     getCheckpointSpawn,
     resetToStart,
     isPointInParkClearance,

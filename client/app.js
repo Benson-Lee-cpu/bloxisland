@@ -1021,6 +1021,24 @@ function renderMinimap() {
   // Live GTA Vehicles & Player
   const snap = engine?.getMinimapState?.();
   if (snap) {
+    // Weapon pedestals: gold diamonds (hollow when already picked up)
+    if (Array.isArray(snap.weaponPeds)) {
+      for (const ped of snap.weaponPeds) {
+        const [mx2, my2] = toMap(ped.x, ped.z);
+        ctx.save();
+        ctx.translate(mx2, my2);
+        ctx.rotate(Math.PI / 4);
+        if (ped.available) {
+          ctx.fillStyle = "#f4c44e";
+          ctx.fillRect(-2.4, -2.4, 4.8, 4.8);
+        } else {
+          ctx.strokeStyle = "rgba(244,196,78,0.55)";
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(-2.2, -2.2, 4.4, 4.4);
+        }
+        ctx.restore();
+      }
+    }
     if (Array.isArray(snap.vehicles)) {
       for (const v of snap.vehicles) {
         const [vx, vz] = toMap(v.x, v.z);
