@@ -451,6 +451,7 @@ export function createGtaVehicleSystem({
 
     const v = entry.vehicle;
     v.playerDriven = true;
+    v.parked = false;
 
     if (entry.kind === "car") {
       const fwdX = Math.sin(v.yaw);
@@ -540,9 +541,11 @@ export function createGtaVehicleSystem({
     const exitPose = computeSafeExitPose(v, kind);
     v.playerDriven = false;
     if (kind === "car") {
-      // Keep car parked where left; slow down smoothly
+      // Keep car parked where left; slow down smoothly. The parked flag
+      // stops the traffic-route update from snapping it back to the loop.
       v.vx = 0;
       v.vz = 0;
+      v.parked = true;
     } else if (exitPose.parachute) {
       // Return unmanned plane smoothly to airstrip if exited mid-air
       v.x = PLANE_HOME.x;
@@ -1142,8 +1145,10 @@ export function createGtaVehicleSystem({
     if (!found) return null;
     if (activeDrive) exitVehicle();
     const v = found.vehicle;
-    const offX = px + Math.cos(pyaw) * 3.4;
-    const offZ = pz - Math.sin(pyaw) * 3.4;
+    // Deliver in FRONT of the player (within interact reach and plainly
+    // visible) instead of beside them, where walls/signs often hid it.
+    const offX = px - Math.sin(pyaw) * 4.2;
+    const offZ = pz - Math.cos(pyaw) * 4.2;
     const [rx, rz] = resolveWalkPosition(offX, offZ, 0, true);
     const gy = Math.max(WATER_SURFACE_Y + 0.12, getIslandGroundHeight(rx, rz));
     v.x = rx;
@@ -1151,6 +1156,7 @@ export function createGtaVehicleSystem({
     v.vx = 0;
     v.vz = 0;
     v.yaw = wrapPi(pyaw + Math.PI);
+    if (found.kind === "car") v.parked = true;
     if (found.kind === "aircraft") {
       v.y = gy;
       v.vy = 0;

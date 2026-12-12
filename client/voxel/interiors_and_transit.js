@@ -1569,7 +1569,10 @@ export function createInteriorAndTransitSystem({
     const spawnLocal = {
       x: 0,
       y: 0,
-      z: 3.85,
+      // Spawn well inside the room (not near the south wall): the
+      // third-person camera sits behind the player, and spawning at
+      // z=3.85 put it inside/behind the wall (black screen on entry).
+      z: 1.6,
       yaw: 0,
       pitch: -0.03,
     };

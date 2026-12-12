@@ -3484,7 +3484,10 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   function positionThirdPersonCamera(pivotX, pivotY, pivotZ, distScale = 1, minGroundY = -999, dt = 0.016) {
     const distDamp = 1 - Math.exp(-Math.max(0.001, dt) * 14);
     fp.tpDist += (fp.goalTpDist - fp.tpDist) * distDamp;
-    const d = Math.max(1.8, fp.tpDist * distScale);
+    // Cap camera distance inside pocket interiors so it cannot clip
+    // through room walls (rooms are only ~10m across).
+    const interiorCap = interiorSystem.isInside() ? 2.4 : Infinity;
+    const d = Math.max(1.8, Math.min(fp.tpDist * distScale, interiorCap));
     const cosP = Math.cos(fp.pitch);
     const sinP = Math.sin(fp.pitch);
     // Over-the-shoulder aim offset: with a gun equipped the centred camera puts
@@ -3502,10 +3505,75 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         : 0;
     const rightX = Math.cos(fp.yaw);
     const rightZ = -Math.sin(fp.yaw);
-    const camX = pivotX + Math.sin(fp.yaw) * cosP * d + rightX * shoulder;
+    let camX = pivotX + Math.sin(fp.yaw) * cosP * d + rightX * shoulder;
+    let camZ = pivotZ + Math.cos(fp.yaw) * cosP * d + rightZ * shoulder;
+    // Camera collision pull-in: shorten the boom when a building OBB
+    // blocks the segment from the player to the desired camera spot, so
+    // backing against a wall (or exiting a doorway) can't bury the
+    // camera inside the building mesh.
+    if (!interiorSystem.isInside()) {
+      const segX = camX - pivotX;
+      const segZ = camZ - pivotZ;
+      const segLen = Math.hypot(segX, segZ);
+      if (segLen > 0.01) {
+        const ux = segX / segLen;
+        const uz = segZ / segLen;
+        let hitD = segLen;
+        for (let i = 0; i < cachedBuildings.length; i++) {
+          const ent = cachedBuildings[i];
+          if (!ent._camTightBox) ent._camTightBox = getBuildingTightBox(ent, 0.85);
+          const { halfX, halfZ } = ent._camTightBox;
+          const yaw = ent.yaw || 0;
+          const fX = Math.sin(yaw);
+          const fZ = Math.cos(yaw);
+          const rX = -fZ;
+          const rZ = fX;
+          // Segment endpoints in building-local (right, forward) space.
+          const pdx = pivotX - ent.x;
+          const pdz = pivotZ - ent.z;
+          const pr0 = pdx * rX + pdz * rZ;
+          const pf0 = pdx * fX + pdz * fZ;
+          if (Math.abs(pr0) > halfX + segLen + 1 || Math.abs(pf0) > halfZ + segLen + 1) continue;
+          const dr = segX * rX + segZ * rZ;
+          const df = segX * fX + segZ * fZ;
+          const m = 0.25;
+          let tmin = 0;
+          let tmax = 1;
+          let miss = false;
+          // Slab test on R axis
+          if (Math.abs(dr) < 1e-8) {
+            if (pr0 < -halfX - m || pr0 > halfX + m) miss = true;
+          } else {
+            let t1 = (-halfX - m - pr0) / dr;
+            let t2 = (halfX + m - pr0) / dr;
+            if (t1 > t2) [t1, t2] = [t2, t1];
+            tmin = Math.max(tmin, t1);
+            tmax = Math.min(tmax, t2);
+          }
+          // Slab test on F axis
+          if (!miss) {
+            if (Math.abs(df) < 1e-8) {
+              if (pf0 < -halfZ - m || pf0 > halfZ + m) miss = true;
+            } else {
+              let t1 = (-halfZ - m - pf0) / df;
+              let t2 = (halfZ + m - pf0) / df;
+              if (t1 > t2) [t1, t2] = [t2, t1];
+              tmin = Math.max(tmin, t1);
+              tmax = Math.min(tmax, t2);
+            }
+          }
+          if (miss || tmax < tmin || tmin <= 0.02 || tmin >= 1) continue;
+          const hitDist = tmin * segLen;
+          if (hitDist > 0.5 && hitDist < hitD) hitD = Math.max(1.1, hitDist - 0.3);
+        }
+        if (hitD < segLen) {
+          camX = pivotX + ux * hitD;
+          camZ = pivotZ + uz * hitD;
+        }
+      }
+    }
     const rawCamY = pivotY - sinP * d;
     const camY = Math.max(minGroundY + 0.55, rawCamY);
-    const camZ = pivotZ + Math.cos(fp.yaw) * cosP * d + rightZ * shoulder;
     fpCamera.position.set(camX, camY, camZ);
     fpCamera.lookAt(pivotX + rightX * shoulder, pivotY, pivotZ + rightZ * shoulder);
     fpCamera.updateMatrixWorld();
@@ -5361,8 +5429,18 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (!res?.ok || !res.exteriorPose) return false;
 
     clearInteractiveHover();
-    fp.x = res.exteriorPose.x;
-    fp.z = res.exteriorPose.z;
+    // Spawn a few steps away from the doorway along the exit facing:
+    // the doorway resolver places the player right against the wall,
+    // where the third-person camera immediately clips inside it.
+    const exitFwdX = -Math.sin(res.exteriorPose.yaw || 0);
+    const exitFwdZ = -Math.cos(res.exteriorPose.yaw || 0);
+    const [exitX, exitZ] = clampPointToIsland(
+      res.exteriorPose.x + exitFwdX * 2.2,
+      res.exteriorPose.z + exitFwdZ * 2.2,
+      2.5,
+    );
+    fp.x = exitX;
+    fp.z = exitZ;
     fp.yaw = fp.goalYaw = res.exteriorPose.yaw;
     fp.charYaw = res.exteriorPose.yaw;
     fp.pitch = fp.goalPitch = TP_DEFAULT_PITCH;
@@ -5381,7 +5459,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (fp.active) {
       skyDome.visible = true;
       skyDome.position.set(fp.x, 0, fp.z);
-      positionThirdPersonCamera(fp.x, gY + 1.52, fp.z, 1.0, gY, 0.016);
+      // Start close on exit: the doorway spawn is right against the
+      // building wall, and a full-length camera would clip inside it.
+      positionThirdPersonCamera(fp.x, gY + 1.52, fp.z, 0.45, gY, 0.016);
     }
     callbacks.onInteriorChange?.(null);
     refreshInteractionTarget();
@@ -6750,6 +6830,8 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let bootWaitElapsed = 0;
   let lastReportedAz = NaN;
   let lastReportedHome = null;
+  let lastReportedTx = NaN;
+  let lastReportedTz = NaN;
   let frameTick = 0;
   let govFrameCount = 0;
   let govFrameMsAccum = 0;
@@ -6954,6 +7036,24 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const villagerNearSq = 66 * 66;
     for (let i = 0; i < cachedVillagers.length; i++) {
       const v = cachedVillagers[i];
+      // Nameplate distance fade: full-size overhead tags swallow the
+      // screen when the camera is right next to an NPC. Fade them out
+      // inside ~1.6m and shrink toward the base size by ~7m.
+      const np = v.rig?.nameplate;
+      if (np) {
+        const camPos = fp.active ? fpCamera.position : camera.position;
+        const ndx = v.x - camPos.x;
+        const ndy = (v.y || 0) + 2.4 - camPos.y;
+        const ndz = v.z - camPos.z;
+        const ndist = Math.hypot(ndx, ndy, ndz);
+        const fade = Math.max(0, Math.min(1, (ndist - 1.6) / 2.2));
+        np.visible = fade > 0.02;
+        if (np.visible) {
+          np.material.opacity = fade;
+          const ns = Math.max(0.45, Math.min(1, ndist / 7));
+          np.scale.set(2.15 * ns, 0.47 * ns, 1);
+        }
+      }
       // High-speed Brookhaven sports car / police cruiser knocks town villagers tumbling!
       if (v.group?.visible && v.knockedState === "normal") {
         for (let b = 0; b < brookhavenVehs.length; b++) {
@@ -7038,10 +7138,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         callbacks.onCameraChange &&
         (Number.isNaN(lastReportedAz) ||
           Math.abs(fp.yaw - lastReportedAz) > 0.004 ||
+          Math.hypot(txVal - lastReportedTx, tzVal - lastReportedTz) > 1.0 ||
           lastReportedHome !== false)
       ) {
         lastReportedAz = fp.yaw;
         lastReportedHome = false;
+        lastReportedTx = txVal;
+        lastReportedTz = tzVal;
         callbacks.onCameraChange({
           az: fp.yaw,
           el: fp.pitch,
@@ -7690,6 +7793,15 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
               const isGrounded = fp.feetY <= surfaceY + 0.08 && fp.jumpVy <= 0;
               if (isGrounded) {
                 fp.coyoteTimer = 0.11;
+                if (fp.parachuting) {
+                  // Touchdown via the grounded branch (slow chute descent
+                  // snaps here before crossing in the falling branch):
+                  // always retire the chute state on landing.
+                  fp.parachuting = false;
+                  gtaVehicles.updateParachuteVisual(false);
+                  callbacks.onVehicleStateChange?.(null);
+                  callbacks.onGameEvent?.("Landed safely!");
+                }
                 if (!Number.isFinite(fp.walkSurfaceY) || Math.abs(fp.walkSurfaceY - surfaceY) > 0.65) {
                   fp.walkSurfaceY = surfaceY;
                 } else {
@@ -7748,7 +7860,9 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           fp.sprinting = sprint && horizSpeed > 5.8;
 
           // Sprinting Player–NPC Momentum Knockdown + Universal Object/Building 5s Shatter!
-          if (fp.sprinting || horizSpeed > 5.0) {
+          // Threshold must stay above normal walk speed (5.8): plain walking
+          // into furniture/signs should bump, not shatter, the town.
+          if (fp.sprinting || horizSpeed > 8.0) {
             smashObjectsAt(fp.x, fp.z, fp.vx, fp.vz, horizSpeed, 0.65);
             for (let i = 0; i < cachedVillagers.length; i++) {
               const v = cachedVillagers[i];
@@ -7956,10 +8070,14 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
             const azDeltaFromHome = wrapPi(curAz - HOME_AZ);
             if (
               callbacks.onCameraChange &&
-              (Number.isNaN(lastReportedAz) || Math.abs(curAz - lastReportedAz) > 0.004)
+              (Number.isNaN(lastReportedAz) ||
+                Math.abs(curAz - lastReportedAz) > 0.004 ||
+                Math.hypot(groundFocusX - lastReportedTx, groundFocusZ - lastReportedTz) > 1.0)
             ) {
               lastReportedAz = curAz;
               lastReportedHome = false;
+              lastReportedTx = groundFocusX;
+              lastReportedTz = groundFocusZ;
               callbacks.onCameraChange({
                 az: curAz,
                 el: -curEl,
@@ -8085,10 +8203,13 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           callbacks.onCameraChange &&
           (Number.isNaN(lastReportedAz) ||
             Math.abs(cam.az - lastReportedAz) > 0.004 ||
+            Math.hypot(cam.tx - lastReportedTx, cam.tz - lastReportedTz) > 1.0 ||
             isHome !== lastReportedHome)
         ) {
           lastReportedAz = cam.az;
           lastReportedHome = isHome;
+          lastReportedTx = cam.tx;
+          lastReportedTz = cam.tz;
           callbacks.onCameraChange({
             az: cam.az,
             el: cam.el,
@@ -8346,27 +8467,29 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     if (opts.enterWalk && !fp.active) {
       setDragMode("walk");
     }
-    if (fp.active) {
-      const [cx, cz] = clampPointToIsland(x, z, 2.5);
-      const targetY = Number.isFinite(opts.y) ? opts.y : getIslandGroundHeight(cx, cz);
-      fp.x = cx;
-      fp.z = cz;
-      fp.feetY = targetY;
-      fp.walkSurfaceY = targetY;
-      fp.y = targetY + FP_EYE_HEIGHT;
-      fp.vx = 0;
-      fp.vz = 0;
-      fp.jumpY = 0;
-      fp.jumpVy = 0;
-      fp.knockState = "normal";
-      fp.knockTimer = 0;
-      fp.tumblePitch = 0;
-      fp.tumbleRoll = 0;
-      fp.coyoteTimer = 0.11;
-      fp.yaw = fp.goalYaw = Number.isFinite(yaw) ? yaw : 0;
-      fp.charYaw = fp.yaw;
-      fp.pitch = fp.goalPitch = TP_DEFAULT_PITCH;
-    } else {
+    // Always relocate the avatar with the teleport — even in Pan/Orbit,
+    // where only the camera was focused. Otherwise switching to Walk
+    // afterwards strands the player at the pre-teleport spot.
+    const [cx, cz] = clampPointToIsland(x, z, 2.5);
+    const targetY = Number.isFinite(opts.y) ? opts.y : getIslandGroundHeight(cx, cz);
+    fp.x = cx;
+    fp.z = cz;
+    fp.feetY = targetY;
+    fp.walkSurfaceY = targetY;
+    fp.y = targetY + FP_EYE_HEIGHT;
+    fp.vx = 0;
+    fp.vz = 0;
+    fp.jumpY = 0;
+    fp.jumpVy = 0;
+    fp.knockState = "normal";
+    fp.knockTimer = 0;
+    fp.tumblePitch = 0;
+    fp.tumbleRoll = 0;
+    fp.coyoteTimer = 0.11;
+    fp.yaw = fp.goalYaw = Number.isFinite(yaw) ? yaw : 0;
+    fp.charYaw = fp.yaw;
+    fp.pitch = fp.goalPitch = TP_DEFAULT_PITCH;
+    if (!fp.active) {
       focusOn(x, z, opts.zoom ?? 1.38);
     }
   }

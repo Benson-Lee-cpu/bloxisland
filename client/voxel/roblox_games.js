@@ -1093,6 +1093,11 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
           doorsState.oofCooldown = 1.6;
           sfx.oof();
           respawnPos = getGameSpawn("doors");
+          // Reset the rush cycle on catch so the respawned player gets a
+          // calm grace period instead of an instant re-rush loop.
+          doorsState.phase = "calm";
+          doorsState.timer = 7.0;
+          rushGroup.visible = false;
           callbacks.onGameEvent?.("RUSH caught you! Hide in a green Wardrobe when lights flicker!");
         }
       }
@@ -1103,6 +1108,9 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
         stats.coins += 100;
         sfx.win();
         respawnPos = getGameSpawn("doors");
+        doorsState.phase = "calm";
+        doorsState.timer = 7.0;
+        rushGroup.visible = false;
         callbacks.onGameEvent?.(`Escaped DOORS 005! +100 Coins (Total Escapes: ${stats.doorsEscapes})`);
       }
       statusTitle = `DOORS HOTEL · ESCAPES: ${stats.doorsEscapes}`;

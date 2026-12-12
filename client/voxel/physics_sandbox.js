@@ -1398,6 +1398,16 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
         }
         continue;
       }
+      if (v.parked) {
+        // Summoned by the valet or left parked by the player: stay put
+        // instead of snapping back onto the traffic route curve.
+        v.vx = 0;
+        v.vz = 0;
+        const gy = getGroundHeight(v.x, v.z);
+        v.group.position.set(v.x, gy, v.z);
+        v.group.rotation.y = v.yaw;
+        continue;
+      }
       v.u = (v.u + (v.speed * dt) / roadLen) % 1;
       roadCurve.getPointAt(v.u, _ptA);
       roadCurve.getPointAt((v.u + 0.004) % 1, _ptB);

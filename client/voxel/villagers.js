@@ -1049,6 +1049,9 @@ export function buildVillagerRig(villager, index = 0) {
   // 6. Floating Crisp Roblox Overhead Nameplate
   const nameplate = getRobloxNameplateSprite(villager.name);
   if (nameplate) {
+    // Per-instance material so distance fading doesn't affect other
+    // villagers sharing the same cached nameplate texture/material.
+    nameplate.material = nameplate.material.clone();
     nameplate.position.set(0, nameplateY, 0);
     root.add(nameplate);
   }
@@ -1066,6 +1069,7 @@ export function buildVillagerRig(villager, index = 0) {
     rightLeg,
     leftArm,
     rightArm,
+    nameplate,
   };
 }
 

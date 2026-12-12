@@ -1590,6 +1590,12 @@ sculptBtn.addEventListener("click", async () => {
       if (data.alreadyPlaced && data.myCreationId) {
         myCreationId = data.myCreationId;
         uiState = "placed";
+        const existingName =
+          worldData?.creations?.find((c) => c.id === data.myCreationId)?.name || "your creation";
+        showToast(
+          `You already built “${existingName}” today — one creation per visitor per day. New builds unlock tomorrow!`,
+          3200,
+        );
         syncDockUI();
         return;
       }
@@ -2048,8 +2054,16 @@ document.querySelectorAll(".phone-tab[data-phone-tab]").forEach((tab) => {
   });
 });
 
+let lastBloxTokPostAt = 0;
 phoneSelfieBtn?.addEventListener("click", (e) => {
   e.stopPropagation();
+  const now = Date.now();
+  if (now - lastBloxTokPostAt < 30_000) {
+    const waitSec = Math.ceil((30_000 - (now - lastBloxTokPostAt)) / 1000);
+    showToast(`BloxTok cooldown — post again in ${waitSec}s`, 1800);
+    return;
+  }
+  lastBloxTokPostAt = now;
   const st = engine?.getGta6State?.();
   const who = st?.protagonist === "lucia" ? "@Lucia_ViceBlox" : "@Jason_Leonida";
   engine?.postBloxTokClip?.("Cruising Blox Leonida live on BloxTok! 🌴🔥 #BloxGTA6");
