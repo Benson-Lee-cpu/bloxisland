@@ -703,6 +703,28 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 4, y0: 4, z0: 5, x1: 5, y1: 6, z1: 6, color: "warmGlass", emit: 0.95, mirrorX: true },
       // Little white picket porch fence
       { op: "box", x0: -7, y0: 0, z0: 7, x1: -3, y1: 3, z1: 8, color: "white", mirrorX: true },
+      // Detail remodel: front-slope dormers with pyramid caps + glowing windows
+      { op: "box", x0: -6, y0: 10, z0: 3, x1: -3, y1: 14, z1: 7, color: "yellow" },
+      { op: "box", x0: -5, y0: 11, z0: 7, x1: -4, y1: 13, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: -7, yBase: 14, z0: 2, x1: -2, z1: 8, color: "redRoof", trim: "white" },
+      { op: "box", x0: 3, y0: 10, z0: 3, x1: 6, y1: 14, z1: 7, color: "yellow" },
+      { op: "box", x0: 4, y0: 11, z0: 7, x1: 5, y1: 13, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: 2, yBase: 14, z0: 2, x1: 7, z1: 8, color: "redRoof", trim: "white" },
+      // Chimney cap slab (smoke puff part sits above it)
+      { op: "box", x0: 3, y0: 18, z0: -5, x1: 7, y1: 19, z1: -1, color: "redDark" },
+      // Door canopy with fascia trim + warm lights + sign board
+      { op: "box", x0: -3, y0: 6, z0: 6, x1: 3, y1: 7, z1: 9, color: "redRoof" },
+      { op: "box", x0: -3, y0: 5, z0: 8, x1: 3, y1: 6, z1: 9, color: "white" },
+      { op: "box", x0: -3, y0: 5, z0: 9, x1: -2, y1: 6, z1: 10, color: "warmGlass", emit: 1.0, mirrorX: true },
+      { op: "box", x0: -1, y0: 6, z0: 9, x1: 1, y1: 7, z1: 10, color: "white", emit: 0.3 },
+      // Window shutters flanking the front windows
+      { op: "box", x0: 2, y0: 3, z0: 6, x1: 3, y1: 7, z1: 7, color: "redDark", mirrorX: true },
+      { op: "box", x0: 6, y0: 3, z0: 6, x1: 7, y1: 7, z1: 7, color: "redDark", mirrorX: true },
+      // Side windows with white frames (both flanks)
+      { op: "box", x0: -8, y0: 3, z0: -2, x1: -7, y1: 8, z1: 3, color: "white", mirrorX: true },
+      { op: "box", x0: -9, y0: 4, z0: -1, x1: -8, y1: 7, z1: 2, color: "warmGlass", emit: 0.9, mirrorX: true },
+      // Eave corner caps
+      { op: "box", x0: -8, y0: 10, z0: 6, x1: -7, y1: 11, z1: 7, color: "redDark", mirrorX: true },
     ],
     parts: [
       {
@@ -788,6 +810,34 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 2, y0: 8, z0: 4, x1: 6, y1: 12, z1: 5, color: "glass", emit: 0.8 },
       { op: "box", x0: -7, y0: 7, z0: 5, x1: -1, y1: 9, z1: 7, color: "white" },
       { op: "box", x0: 1, y0: 7, z0: 5, x1: 7, y1: 9, z1: 7, color: "white" },
+      // Detail remodel: cornice dormers on both units with glowing windows
+      { op: "box", x0: -6, y0: 15, z0: 3, x1: -3, y1: 18, z1: 7, color: "skyBlue" },
+      { op: "box", x0: -5, y0: 16, z0: 7, x1: -4, y1: 17, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: -7, yBase: 18, z0: 2, x1: -2, z1: 8, color: "slate", trim: "white" },
+      { op: "box", x0: 3, y0: 14, z0: 3, x1: 6, y1: 17, z1: 7, color: "coral" },
+      { op: "box", x0: 4, y0: 15, z0: 7, x1: 5, y1: 16, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: 2, yBase: 17, z0: 2, x1: 7, z1: 8, color: "slate", trim: "white" },
+      // Back chimneys + caps on both units
+      { op: "box", x0: -7, y0: 15, z0: -5, x1: -5, y1: 19, z1: -3, color: "skyBlue" },
+      { op: "box", x0: -8, y0: 19, z0: -6, x1: -4, y1: 20, z1: -2, color: "white" },
+      { op: "box", x0: 6, y0: 14, z0: -5, x1: 8, y1: 18, z1: -3, color: "coral" },
+      { op: "box", x0: 5, y0: 18, z0: -6, x1: 9, y1: 19, z1: -2, color: "white" },
+      // Stoop canopies with warm under-lights over both doors
+      { op: "box", x0: -7, y0: 6, z0: 5, x1: -2, y1: 7, z1: 8, color: "slate" },
+      { op: "box", x0: 2, y0: 6, z0: 5, x1: 7, y1: 7, z1: 8, color: "slate" },
+      { op: "box", x0: -5, y0: 5, z0: 7, x1: -4, y1: 6, z1: 8, color: "warmGlass", emit: 1.0 },
+      { op: "box", x0: 3, y0: 5, z0: 7, x1: 4, y1: 6, z1: 8, color: "warmGlass", emit: 1.0 },
+      // Upper window shutters on both units
+      { op: "box", x0: -7, y0: 8, z0: 5, x1: -6, y1: 12, z1: 6, color: "white" },
+      { op: "box", x0: -1, y0: 8, z0: 5, x1: 0, y1: 12, z1: 6, color: "white" },
+      { op: "box", x0: 1, y0: 8, z0: 5, x1: 2, y1: 12, z1: 6, color: "white" },
+      { op: "box", x0: 6, y0: 8, z0: 5, x1: 7, y1: 12, z1: 6, color: "white" },
+      // Balcony front railings
+      { op: "box", x0: -7, y0: 9, z0: 6, x1: -1, y1: 10, z1: 7, color: "slate" },
+      { op: "box", x0: 1, y0: 9, z0: 6, x1: 7, y1: 10, z1: 7, color: "slate" },
+      // Cornice corner caps
+      { op: "box", x0: -9, y0: 15, z0: 5, x1: -8, y1: 16, z1: 6, color: "white", emit: 0.3 },
+      { op: "box", x0: 8, y0: 14, z0: 5, x1: 9, y1: 15, z1: 6, color: "white", emit: 0.3 },
     ],
     parts: [],
   });
