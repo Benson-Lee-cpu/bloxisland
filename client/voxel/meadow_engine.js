@@ -956,7 +956,24 @@ function buildMeadowTreeMesh(variant = 0) {
   // Classic blocky stacked-brick Roblox town trees!
   v.box(-1, 0, -1, 2, 1, 2, "#6e472b");
   v.box(0, 0, 0, 1, 9, 1, "#7a4e2f");
-  if (variant % 3 === 0) {
+  if (variant === 3) {
+    // Gnarled old oak: leaning trunk, branch stubs, triple canopy, vines
+    v.box(-2, 0, -2, 3, 1, 3, "#6e472b");
+    v.box(0, 0, 0, 1, 5, 1, "#7a4e2f");
+    v.box(1, 5, 0, 2, 8, 1, "#7a4e2f");
+    v.box(2, 8, 0, 3, 10, 1, "#7a4e2f");
+    v.box(-3, 7, 0, 0, 8, 1, "#8a5a35");
+    v.box(0, 9, -3, 1, 10, 0, "#8a5a35");
+    v.box(-1, 10, -3, 4, 13, 3, "#3ba348");
+    v.box(2, 11, -2, 6, 14, 2, "#4ec257");
+    v.box(-4, 11, 1, 0, 14, 4, "#35943f");
+    v.box(0, 14, -1, 3, 16, 2, "#62d467");
+    v.put(-3, 9, 2, "#2f8a3d");
+    v.put(4, 10, 1, "#2f8a3d");
+    v.put(1, 12, 3, "#4ec257");
+    v.put(-1, 13, -3, "#3ba348");
+    v.put(-4, 10, 3, "#35943f");
+  } else if (variant % 3 === 0) {
     v.box(-4, 8, -4, 5, 12, 5, "#3ba348");
     v.box(-3, 12, -3, 4, 15, 4, "#4ec257");
     v.box(-2, 15, -2, 3, 17, 3, "#62d467");
@@ -3237,7 +3254,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   // Scattered scenic perimeter Meadow Groves + Coastal Shoreline Boulders (batched into 1 static mesh)
   const perimeterTreesGroup = new THREE.Group();
   scene.add(perimeterTreesGroup);
-  const treeProtos = [buildMeadowTreeMesh(0), buildMeadowTreeMesh(1), buildMeadowTreeMesh(2)];
+  const treeProtos = [buildMeadowTreeMesh(0), buildMeadowTreeMesh(1), buildMeadowTreeMesh(2), buildMeadowTreeMesh(3)];
   const bushProtos = [buildMeadowBushMesh(0), buildMeadowBushMesh(1), buildMeadowBushMesh(2)];
   const rockProtos = [buildCoastalRockMesh(0), buildCoastalRockMesh(1), buildCoastalRockMesh(2)];
   const perimeterScenery = [];
@@ -3252,7 +3269,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       !gamesSystem.isPointInAnyGameClearance(tx, tz)
     ) {
       perimeterScenery.push({
-        mesh: treeProtos[i % 3],
+        mesh: treeProtos[i % 4],
         x: tx,
         y: 0,
         z: tz,
@@ -3594,6 +3611,48 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     attrBox(0.3, 0.34, 0.3, attrMat(0xffe8a3, { emissive: 0xffd76a, emissiveIntensity: 1.4 }), px, pierY + 2.2, pz);
   }
   const pierEndPos = pierPoint(pierEndD - 0.4);
+  // Main pier detail pass: barrels, rope coils, crates, spare life rings
+  {
+    const barrelMat2 = attrMat(0x9a6a3f, { roughness: 0.85 });
+    const bandMat2 = attrMat(0x343a40, { metalness: 0.5, roughness: 0.5 });
+    const barrelAt = (bd, bs) => {
+      const [bx3, bz3] = pierPoint(bd, bs);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 12), barrelMat2);
+      barrel.position.set(bx3, pierY + 0.1 + 0.46, bz3);
+      barrel.castShadow = true;
+      attractionsGroup.add(barrel);
+      for (const bo of [-0.26, 0.26]) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.035, 6, 18), bandMat2);
+        band.rotation.x = Math.PI / 2;
+        band.position.set(bx3, pierY + 0.56 + bo, bz3);
+        attractionsGroup.add(band);
+      }
+    };
+    barrelAt(pierStartD + 3, 1.15);
+    barrelAt(pierStartD + 3, -1.15);
+    barrelAt(pierEndD - 4, 1.15);
+    const ropeMat2 = attrMat(0xc9a86a, { roughness: 1 });
+    for (const [rd, rs] of [[pierStartD + 7, -1.0], [pierEndD - 7, 1.05]]) {
+      const [rx4, rz4] = pierPoint(rd, rs);
+      for (let ri = 0; ri < 3; ri++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.4 - ri * 0.05, 0.1, 8, 20), ropeMat2);
+        coil.rotation.x = Math.PI / 2;
+        coil.position.set(rx4, pierY + 0.2 + ri * 0.17, rz4);
+        coil.castShadow = true;
+        attractionsGroup.add(coil);
+      }
+    }
+    const [cx5, cz5] = pierPoint(pierStartD + 1.5, -1.05);
+    attrBox(0.85, 0.62, 0.85, attrMat(0xb08954), cx5, pierY + 0.41, cz5, 0.3);
+    attrBox(0.66, 0.5, 0.66, attrMat(0x9a6a3f), cx5 + 0.1, pierY + 0.97, cz5, -0.2);
+    for (const [ld, ls] of [[pierStartD + 12, -1.52], [pierEndD - 10, -1.52]]) {
+      const [lrx2, lrz2] = pierPoint(ld, ls);
+      const lring2 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 8, 18), attrMat(0xff7b24));
+      lring2.position.set(lrx2, pierY + 0.72, lrz2);
+      lring2.rotation.y = pierYaw;
+      attractionsGroup.add(lring2);
+    }
+  }
 
   // --- Picnic grove (east of High School) ---
   const PICNIC = [-10, 34];
@@ -3839,6 +3898,19 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     pole.castShadow = true;
     attractionsGroup.add(pole);
     attrBox(0.34, 0.26, 0.34, lampHeadMat, lx, ly + 3.5, lz);
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.035, 6, 12), attrMat(0x343a40, { metalness: 0.5 }));
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(lx, ly + 1.15, lz);
+    attractionsGroup.add(collar);
+    const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.22, 10), attrMat(0x343a40, { metalness: 0.4 }));
+    baseRing.position.set(lx, ly + 0.11, lz);
+    attractionsGroup.add(baseRing);
+    const glowBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.23, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.85, depthWrite: false, fog: false }),
+    );
+    glowBall.position.set(lx, ly + 3.5, lz);
+    attractionsGroup.add(glowBall);
   }
 
   // --- Flower patches (instanced stems + coloured heads) ---
@@ -3894,10 +3966,27 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     band.rotation.x = Math.PI / 2;
     band.position.y = 4.4;
     g.add(band);
+    for (const dy of [-1.8, 1.8]) {
+      const seam = new THREE.Mesh(new THREE.TorusGeometry(2.79, 0.07, 8, 28), attrMat(0x495057, { roughness: 0.6 }));
+      seam.rotation.x = Math.PI / 2;
+      seam.position.y = 4.4 + dy;
+      g.add(seam);
+    }
+    const capTop = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.95, 0.35, 12), attrMat(0xf8f9fa));
+    capTop.position.y = 7.85;
+    g.add(capTop);
     const basket = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.15, 1.5), attrMat(0x9a6a3f));
     basket.position.y = 0;
     basket.castShadow = true;
     g.add(basket);
+    for (const wy2 of [-0.38, 0, 0.38]) {
+      const weave = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.1, 1.58), attrMat(0x7a4a21, { roughness: 0.9 }));
+      weave.position.y = wy2;
+      g.add(weave);
+    }
+    const rimTop = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.09, 1.62), attrMat(0x6f4a2a));
+    rimTop.position.y = 0.6;
+    g.add(rimTop);
     const ropeMat = attrMat(0x343a40);
     for (const sx of [-0.65, 0.65]) {
       for (const sz of [-0.65, 0.65]) {
