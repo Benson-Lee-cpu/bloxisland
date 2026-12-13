@@ -1347,11 +1347,11 @@ function buildProceduralRoom(creation) {
   }
   fineVox.box(-20, 34, -64, -18, 38, -60, "#b5651d");
   // Wall clock above the entry door (front wall)
-  vox.box(-3, 17, 32, 3, 22, 33, pal.rafter);
-  fineVox.box(-4, 36, 64, 4, 42, 64, "#f2eee4");
-  fineVox.box(0, 39, 64, 0, 42, 64, "#212529");
-  fineVox.box(0, 40, 64, 4, 40, 64, "#212529");
-  fineVox.put(0, 42, 64, "#212529");
+  vox.box(-3, 15, 32, 3, 20, 33, pal.rafter);
+  fineVox.box(-4, 32, 62, 4, 38, 63, "#f2eee4");
+  fineVox.box(0, 35, 60, 0, 38, 61, "#212529");
+  fineVox.box(0, 36, 60, 4, 36, 61, "#212529");
+  fineVox.put(0, 38, 60, "#212529");
   // Corner potted plants
   for (const [px3, pz3] of [[-27, -27], [27, -27], [-27, 24], [27, 24]]) {
     vox.box(px3 - 2, 0, pz3 - 2, px3 + 2, 3, pz3 + 2, "#b5651d");
