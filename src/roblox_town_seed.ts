@@ -520,6 +520,24 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 6, y0: 7, z0: 5, x1: 10, y1: 10, z1: 6, color: "warmGlass", emit: 0.85, mirrorX: true },
       // Rooftop flagpole
       { op: "box", x0: 0, y0: 19, z0: 6, x1: 1, y1: 25, z1: 7, color: "white" },
+      // Detail remodel: front roof dormers with pyramid caps
+      { op: "box", x0: -10, y0: 14, z0: 4, x1: -7, y1: 17, z1: 7, color: "tanBrick" },
+      { op: "box", x0: -9, y0: 15, z0: 7, x1: -8, y1: 16, z1: 7, color: "glass", emit: 0.7, mirrorX: true },
+      { op: "roofPyramid", x0: -11, yBase: 17, z0: 3, x1: -6, z1: 8, color: "schoolBlue", trim: "white" },
+      { op: "box", x0: 7, y0: 14, z0: 4, x1: 10, y1: 17, z1: 7, color: "tanBrick" },
+      { op: "box", x0: 8, y0: 15, z0: 7, x1: 9, y1: 16, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: 6, yBase: 17, z0: 3, x1: 11, z1: 8, color: "schoolBlue", trim: "white" },
+      // Back-corner chimney + cap
+      { op: "box", x0: -10, y0: 14, z0: -6, x1: -8, y1: 18, z1: -4, color: "brickShade" },
+      { op: "box", x0: -11, y0: 18, z0: -7, x1: -7, y1: 19, z1: -3, color: "slate" },
+      // Glowing sign band below the round window + gold stripe
+      { op: "box", x0: -4, y0: 7, z0: 8, x1: 4, y1: 8, z1: 9, color: "schoolBlue" },
+      { op: "box", x0: -4, y0: 8, z0: 8, x1: 4, y1: 9, z1: 9, color: "gold", emit: 0.5 },
+      // Lower window shutters (mirrored pair)
+      { op: "box", x0: 5, y0: 2, z0: 6, x1: 6, y1: 5, z1: 7, color: "schoolBlue", mirrorX: true },
+      { op: "box", x0: 10, y0: 2, z0: 6, x1: 11, y1: 5, z1: 7, color: "schoolBlue", mirrorX: true },
+      // Fascia corner caps
+      { op: "box", x0: -12, y0: 14, z0: 6, x1: -11, y1: 15, z1: 7, color: "gold", emit: 0.4, mirrorX: true },
     ],
     parts: [
       {
