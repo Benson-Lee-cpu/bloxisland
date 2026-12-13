@@ -690,6 +690,136 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
     }
   }
 
+  // Detail pass: white safety lips on every deck edge
+  const ndsWhiteMat = makePlasticMat("#f1f5f9", { roughness: 0.4 });
+  {
+    const lipGeoH = tGeo(new THREE.BoxGeometry(8.7, 0.28, 0.32));
+    const lipGeoV = tGeo(new THREE.BoxGeometry(0.32, 0.28, 8.7));
+    for (let fl = 0; fl < 3; fl++) {
+      const fy = (fl + 1) * 3.2;
+      for (const s of [-1, 1]) {
+        const lipA = new THREE.Mesh(lipGeoH, ndsWhiteMat);
+        lipA.position.set(NX, fy + 0.14, NZ + s * 4.18);
+        const lipB = new THREE.Mesh(lipGeoV, ndsWhiteMat);
+        lipB.position.set(NX + s * 4.18, fy + 0.14, NZ);
+        ndsGroup.add(lipA, lipB);
+      }
+    }
+    // Top-deck lookout railing (gap at south centre for the truss entry)
+    const railMat = makePlasticMat("#ff9500", { roughness: 0.35 });
+    const ndsPostGeo = tGeo(new THREE.BoxGeometry(0.22, 1.3, 0.22));
+    const railY = 9.6 + 1.15;
+    const addNdsPost = (px, pz) => {
+      const p = new THREE.Mesh(ndsPostGeo, ndsWhiteMat);
+      p.position.set(px, 9.6 + 0.65, pz);
+      p.castShadow = true;
+      ndsGroup.add(p);
+    };
+    for (const sx of [-4.05, 4.05]) {
+      for (const sz of [-4.05, 4.05]) addNdsPost(NX + sx, NZ + sz);
+    }
+    addNdsPost(NX, NZ - 4.05);
+    addNdsPost(NX - 4.05, NZ);
+    addNdsPost(NX + 4.05, NZ);
+    const railLong = tGeo(new THREE.BoxGeometry(8.32, 0.14, 0.14));
+    const railLongZ = tGeo(new THREE.BoxGeometry(0.14, 0.14, 8.32));
+    const railSeg = tGeo(new THREE.BoxGeometry(2.95, 0.14, 0.14));
+    const railN = new THREE.Mesh(railLong, railMat);
+    railN.position.set(NX, railY, NZ - 4.05);
+    const railE = new THREE.Mesh(railLongZ, railMat);
+    railE.position.set(NX + 4.05, railY, NZ);
+    const railW = new THREE.Mesh(railLongZ, railMat);
+    railW.position.set(NX - 4.05, railY, NZ);
+    ndsGroup.add(railN, railE, railW);
+    for (const s of [-1, 1]) {
+      const railS = new THREE.Mesh(railSeg, railMat);
+      railS.position.set(NX + s * 2.6, railY, NZ + 4.05);
+      ndsGroup.add(railS);
+    }
+    // Beacon + flag pole on the top-deck back-left corner
+    const poleMat = makePlasticMat("#334155", { roughness: 0.5 });
+    const beaconPole = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.09, 0.11, 3.1, 8)), poleMat);
+    beaconPole.position.set(NX - 3.4, 9.6 + 1.55, NZ - 3.4);
+    beaconPole.castShadow = true;
+    const beaconBall = new THREE.Mesh(
+      tGeo(new THREE.SphereGeometry(0.3, 12, 10)),
+      makePlasticMat("#ff3838", { emissive: "#ff1f1f", emissiveIntensity: 1.6 }),
+    );
+    beaconBall.position.set(NX - 3.4, 9.6 + 3.3, NZ - 3.4);
+    const beaconFlag = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.15, 0.62, 0.06)), railMat);
+    beaconFlag.position.set(NX - 3.4 + 0.62, 9.6 + 2.72, NZ - 3.4);
+    ndsGroup.add(beaconPole, beaconBall, beaconFlag);
+    // Truss base rubber mat
+    const trussMat2 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.7, 0.12, 2.3)), makePlasticMat("#1f2937", { roughness: 0.9 }));
+    trussMat2.position.set(NX, 0.3, NZ + 5.1);
+    trussMat2.receiveShadow = true;
+    ndsGroup.add(trussMat2);
+    // Safety cones around arena corners + flanking the truss
+    const coneGeo = tGeo(new THREE.CylinderGeometry(0.06, 0.34, 0.9, 10));
+    const coneMat = makePlasticMat("#ff6b1a", { roughness: 0.5 });
+    const coneBandGeo = tGeo(new THREE.CylinderGeometry(0.2, 0.26, 0.22, 10));
+    for (const [cx2, cz2] of [[-11, -11], [11, -11], [-11, 11], [11, 10], [-2.3, 7.2], [2.3, 7.2]]) {
+      const cone = new THREE.Mesh(coneGeo, coneMat);
+      cone.position.set(NX + cx2, 0.69, NZ + cz2);
+      cone.castShadow = true;
+      const band = new THREE.Mesh(coneBandGeo, ndsWhiteMat);
+      band.position.set(NX + cx2, 0.72, NZ + cz2);
+      ndsGroup.add(cone, band);
+    }
+    // Supply crates stacked west of the truss
+    const crateMat = makePlasticMat("#a9743f", { roughness: 0.7 });
+    const crateGeo = tGeo(new THREE.BoxGeometry(1.15, 1.15, 1.15));
+    const crateSpots = [[-9.2, 8.2, 0.85, 0.4], [-9.2, 8.2, 2.0, 0.9], [-7.9, 8.6, 0.85, 1.2]];
+    for (const [cx3, cz3, cy3, ry3] of crateSpots) {
+      const crate = new THREE.Mesh(crateGeo, crateMat);
+      crate.position.set(NX + cx3, cy3, NZ + cz3);
+      crate.rotation.y = ry3;
+      crate.castShadow = true;
+      ndsGroup.add(crate);
+    }
+    // Sandbag wall along the north arena edge (two staggered rows)
+    const bagGeo = tGeo(new THREE.SphereGeometry(0.62, 10, 8));
+    bagGeo.scale(1.25, 0.48, 0.8);
+    const bagMatA = makePlasticMat("#b8a06a", { roughness: 0.95 });
+    const bagMatB = makePlasticMat("#a8905e", { roughness: 0.95 });
+    for (let bi = 0; bi < 11; bi++) {
+      const bx2 = NX - 8 + bi * 1.6;
+      const bag1 = new THREE.Mesh(bagGeo, bi % 2 ? bagMatA : bagMatB);
+      bag1.position.set(bx2, 0.5, NZ - 10.6);
+      bag1.rotation.y = (bi % 3) * 0.18;
+      const bag2 = new THREE.Mesh(bagGeo, bi % 2 ? bagMatB : bagMatA);
+      bag2.position.set(bx2 + 0.8, 0.95, NZ - 10.6);
+      bag2.rotation.y = 0.5 + (bi % 2) * 0.2;
+      ndsGroup.add(bag1, bag2);
+    }
+    // Flood gauge board near the entrance arch
+    const gaugePost = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.18, 3.4, 0.18)), poleMat);
+    gaugePost.position.set(NX + 8.2, 1.9, NZ + 12.6);
+    const gaugeBoard = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.95, 3.1, 0.1)), ndsWhiteMat);
+    gaugeBoard.position.set(NX + 8.2, 2.1, NZ + 12.6);
+    ndsGroup.add(gaugePost, gaugeBoard);
+    const gaugeCols = ["#2563eb", "#facc15", "#ef4444"];
+    gaugeCols.forEach((gc, gi) => {
+      const stripe = new THREE.Mesh(
+        tGeo(new THREE.BoxGeometry(0.8, 0.72, 0.06)),
+        makePlasticMat(gc, { roughness: 0.4 }),
+      );
+      stripe.position.set(NX + 8.2, 1.05 + gi * 1.0, NZ + 12.6 + 0.09);
+      ndsGroup.add(stripe);
+    });
+    // Arena floodlight poles at the four corners
+    const lampHeadMat = makePlasticMat("#fff3b0", { emissive: "#ffe98a", emissiveIntensity: 1.25 });
+    for (const [lx, lz] of [[-12, -12], [12, -12], [-12, 12], [12, 12]]) {
+      const pole = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.1, 0.13, 5.2, 8)), poleMat);
+      pole.position.set(NX + lx, 2.84, NZ + lz);
+      pole.castShadow = true;
+      const head = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.85, 0.4, 0.4)), lampHeadMat);
+      head.position.set(NX + lx, 5.55, NZ + lz);
+      head.rotation.y = Math.atan2(-lx, -lz);
+      ndsGroup.add(pole, head);
+    }
+  }
+
   // Climbable Classic Yellow Roblox Truss Ladder on South face of Tower (y = 0 -> 9.8m!)
   const ndsTrussX = NX;
   const ndsTrussZ = NZ + 4.75;
@@ -859,6 +989,163 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
     });
     bfGroup.add(dg);
     dummies.push({ x: dx, z: dz, group: dg, spinVel: 0, cooldown: 0 });
+  }
+
+  // Detail pass: deck rim rings, stone lanterns, tree ornaments + roots,
+  // weapon rack, bamboo fence, fruit baskets, training cones, bounty board.
+  {
+    const rimMat = makePlasticMat("#ff9500", { emissive: "#ff8000", emissiveIntensity: 0.45, roughness: 0.35 });
+    const deckRim = new THREE.Mesh(tGeo(new THREE.TorusGeometry(6.95, 0.16, 10, 36)), rimMat);
+    deckRim.rotation.x = Math.PI / 2;
+    deckRim.position.set(BX, 0.55, BZ);
+    const deckInner = new THREE.Mesh(
+      tGeo(new THREE.TorusGeometry(3.1, 0.09, 8, 28)),
+      makePlasticMat("#f5e6c8", { roughness: 0.4 }),
+    );
+    deckInner.rotation.x = Math.PI / 2;
+    deckInner.position.set(BX, 0.58, BZ);
+    bfGroup.add(deckRim, deckInner);
+    // Stone lanterns flanking the deck's south approach
+    const stoneMat = makePlasticMat("#78716c", { roughness: 0.85 });
+    const lampGlowMat = makePlasticMat("#ffe9a8", { emissive: "#ffd76e", emissiveIntensity: 1.1 });
+    for (const s of [-1, 1]) {
+      const lx2 = BX + s * 4.6;
+      const lz2 = BZ + 6.9;
+      const lBase = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.75, 0.45, 0.75)), stoneMat);
+      lBase.position.set(lx2, 0.45, lz2);
+      const lStem = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.16, 0.2, 0.85, 8)), stoneMat);
+      lStem.position.set(lx2, 1.1, lz2);
+      const lGlow = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.58, 0.52, 0.58)), lampGlowMat);
+      lGlow.position.set(lx2, 1.78, lz2);
+      const lCap = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.95, 0.2, 0.95)), stoneMat);
+      lCap.position.set(lx2, 2.14, lz2);
+      lBase.castShadow = lCap.castShadow = true;
+      bfGroup.add(lBase, lStem, lGlow, lCap);
+    }
+    // Devil-fruit ornaments hanging on the tree canopy + root flares + a vine
+    const ornGeo = tGeo(new THREE.SphereGeometry(0.24, 10, 8));
+    const ornSpots = [
+      [-3.4, 6.4, -8.2], [-1.8, 5.9, -7.4], [0.4, 6.6, -8.6], [2.2, 6.0, -7.6], [3.5, 6.5, -8.3],
+      [-2.8, 8.6, -9.8], [2.9, 8.7, -9.6], [-0.6, 9.2, -10.4], [1.4, 5.8, -11.2], [-3.8, 7.4, -11.4],
+    ];
+    ornSpots.forEach(([ox, oy, oz], oi) => {
+      const dfc = DEVIL_FRUITS[oi % DEVIL_FRUITS.length];
+      const orn = new THREE.Mesh(
+        ornGeo,
+        makePlasticMat(dfc.color, { emissive: dfc.emissive, emissiveIntensity: 0.8, roughness: 0.25 }),
+      );
+      orn.position.set(BX + ox, oy, BZ + oz);
+      bfGroup.add(orn);
+    });
+    const rootMat = makePlasticMat("#5d3a1e", { roughness: 0.8 });
+    for (let ri = 0; ri < 4; ri++) {
+      const ang = (ri / 4) * Math.PI * 2 + 0.4;
+      const root = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.5, 1.6, 0.9)), rootMat);
+      root.position.set(BX + Math.cos(ang) * 1.55, 0.55, BZ - 9.5 + Math.sin(ang) * 1.55);
+      root.rotation.set(Math.sin(ang) * 0.55, -ang, -Math.cos(ang) * 0.55);
+      root.castShadow = true;
+      bfGroup.add(root);
+    }
+    const vine = new THREE.Mesh(
+      tGeo(new THREE.CylinderGeometry(0.05, 0.07, 2.4, 6)),
+      makePlasticMat("#2f7d32", { roughness: 0.7 }),
+    );
+    vine.position.set(BX - 2.6, 5.4, BZ - 7.2);
+    vine.rotation.z = 0.18;
+    bfGroup.add(vine);
+    // Weapon rack east of the deck: posts, crossbar, three leaning swords
+    const rackWood = makePlasticMat("#8c5a32", { roughness: 0.6 });
+    const rackX = BX + 8.8;
+    const rackZ = BZ + 3.2;
+    for (const s of [-1, 1]) {
+      const rp = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.22, 2.3, 0.22)), rackWood);
+      rp.position.set(rackX + s * 1.5, 1.35, rackZ);
+      rp.castShadow = true;
+      bfGroup.add(rp);
+    }
+    const rackBar = new THREE.Mesh(tGeo(new THREE.BoxGeometry(3.4, 0.18, 0.18)), rackWood);
+    rackBar.position.set(rackX, 2.3, rackZ);
+    bfGroup.add(rackBar);
+    const bladeMat = makePlasticMat("#cfd8e3", { roughness: 0.25, metalness: 0.6 });
+    const gripMat = makePlasticMat("#7a2d20", { roughness: 0.5 });
+    [-1.05, 0, 1.05].forEach((so, si) => {
+      const sword = new THREE.Group();
+      const blade = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.09, 1.55, 0.26)), bladeMat);
+      blade.position.y = 0.95;
+      const grip = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.13, 0.5, 0.13)), gripMat);
+      grip.position.y = 0.05;
+      sword.add(blade, grip);
+      sword.position.set(rackX + so, 0.85, rackZ + 0.28);
+      sword.rotation.z = 0.22;
+      sword.rotation.x = -0.12;
+      sword.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      bfGroup.add(sword);
+    });
+    // Bamboo fence along the north edge (behind the tree) + west partial run
+    const bambooGeo = tGeo(new THREE.CylinderGeometry(0.09, 0.09, 2.2, 8));
+    const bambooMatA = makePlasticMat("#9db85c", { roughness: 0.7 });
+    const bambooMatB = makePlasticMat("#7fa348", { roughness: 0.7 });
+    for (let bi = 0; bi < 23; bi++) {
+      const stalk = new THREE.Mesh(bambooGeo, bi % 2 ? bambooMatA : bambooMatB);
+      stalk.position.set(BX - 12.1 + bi * 1.1, 1.3, BZ - 12.6);
+      stalk.castShadow = true;
+      bfGroup.add(stalk);
+    }
+    for (let bi = 0; bi < 10; bi++) {
+      const stalk = new THREE.Mesh(bambooGeo, bi % 2 ? bambooMatB : bambooMatA);
+      stalk.position.set(BX - 12.6, 1.3, BZ - 12.1 + bi * 1.1);
+      bfGroup.add(stalk);
+    }
+    // Harvest baskets of devil fruits beside the deck
+    const basketMat = makePlasticMat("#a9743f", { roughness: 0.75 });
+    for (const [kx, kz] of [[-6.4, 5.4], [6.4, 5.4]]) {
+      const basket = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.58, 0.44, 0.55, 12)), basketMat);
+      basket.position.set(BX + kx, 0.5, BZ + kz);
+      basket.castShadow = true;
+      bfGroup.add(basket);
+      for (let fi = 0; fi < 3; fi++) {
+        const dfb = DEVIL_FRUITS[(fi + (kx > 0 ? 1 : 0)) % DEVIL_FRUITS.length];
+        const fb = new THREE.Mesh(
+          ornGeo,
+          makePlasticMat(dfb.color, { emissive: dfb.emissive, emissiveIntensity: 0.7, roughness: 0.25 }),
+        );
+        fb.position.set(BX + kx + (fi - 1) * 0.3, 0.85, BZ + kz + (fi % 2) * 0.22 - 0.1);
+        bfGroup.add(fb);
+      }
+    }
+    // Training cones in a south arc
+    const tConeGeo = tGeo(new THREE.CylinderGeometry(0.05, 0.3, 0.75, 10));
+    const tConeMat = makePlasticMat("#2563eb", { roughness: 0.5 });
+    for (const [tx, tz] of [[-4.5, 10.5], [0, 11.5], [4.5, 10.5]]) {
+      const tc = new THREE.Mesh(tConeGeo, tConeMat);
+      tc.position.set(BX + tx, 0.6, BZ + tz);
+      tc.castShadow = true;
+      bfGroup.add(tc);
+    }
+    // Bounty board near the entrance arch (dark board, gold trim, wanted posters)
+    const boardDark = makePlasticMat("#3b2a18", { roughness: 0.7 });
+    const boardGold = makePlasticMat("#f5c542", { emissive: "#b8860b", emissiveIntensity: 0.35, roughness: 0.4 });
+    for (const s of [-1, 1]) {
+      const bp = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.18, 2.2, 0.18)), boardDark);
+      bp.position.set(BX + 9.5 + s * 1.05, 1.3, BZ + 13.2);
+      bfGroup.add(bp);
+    }
+    const board = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.5, 1.6, 0.12)), boardDark);
+    board.position.set(BX + 9.5, 2.1, BZ + 13.2);
+    board.castShadow = true;
+    const boardTrim = new THREE.Mesh(tGeo(new THREE.BoxGeometry(2.6, 0.14, 0.16)), boardGold);
+    boardTrim.position.set(BX + 9.5, 2.97, BZ + 13.2);
+    bfGroup.add(board, boardTrim);
+    const posterCols = ["#f8fafc", "#fde68a", "#fecaca"];
+    posterCols.forEach((pc, pi) => {
+      const poster = new THREE.Mesh(
+        tGeo(new THREE.BoxGeometry(0.55, 0.75, 0.05)),
+        makePlasticMat(pc, { roughness: 0.85 }),
+      );
+      poster.position.set(BX + 9.5 + (pi - 1) * 0.75, 2.05, BZ + 13.2 - 0.1);
+      poster.rotation.z = (pi - 1) * 0.06;
+      bfGroup.add(poster);
+    });
   }
 
   // Player Devil Fruit Power Aura Ring (follows the player across all of Bloxville when equipped!)
