@@ -5136,6 +5136,40 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
     gate.add(boneGrp);
   }
+  // Pet Sim zone detail: kennel row west of the machines + gold coin trail
+  {
+    const kennelCols = [0xef476f, 0xffd166, 0x06d6a0];
+    [-4.5, 0, 4.5].forEach((kz, ki) => {
+      const kx = 66.5;
+      const ky = getIslandGroundHeight(kx, kz);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.3, 1.6), attrMat(0xf8f9fa, { roughness: 0.7 }));
+      body.position.set(kx, ky + 0.65, kz);
+      body.castShadow = true;
+      attractionsGroup.add(body);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.45, 0.85, 4), attrMat(kennelCols[ki], { roughness: 0.6 }));
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(1, 1, 0.82);
+      roof.position.set(kx, ky + 1.72, kz);
+      roof.castShadow = true;
+      attractionsGroup.add(roof);
+      const doorHole = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.85, 0.85), attrMat(0x212529, { roughness: 0.9 }));
+      doorHole.position.set(kx + 0.86, ky + 0.55, kz);
+      attractionsGroup.add(doorHole);
+      const boneTop = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), attrMat(0xf8f9fa, { roughness: 0.6 }));
+      boneTop.scale.set(1.6, 0.7, 0.7);
+      boneTop.position.set(kx, ky + 2.22, kz);
+      attractionsGroup.add(boneTop);
+    });
+    const coinMat = attrMat(0xffd23f, { metalness: 0.65, roughness: 0.3, emissive: 0xcc8800, emissiveIntensity: 0.35 });
+    for (let ci = 0; ci < 9; ci++) {
+      const cx6 = 74.5 - ci * 0.55;
+      const cz6 = 1.5 - ci * 0.8 + (ci % 2 ? 0.5 : -0.3);
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.05, 14), coinMat);
+      coin.position.set(cx6, getIslandGroundHeight(cx6, cz6) + 0.06, cz6);
+      coin.rotation.y = ci * 0.7;
+      attractionsGroup.add(coin);
+    }
+  }
   // Disaster Survival: hazard-striped posts + traffic cones
   {
     const gate = makeZoneGate(-46, -67, 0.4, "DISASTER SURVIVAL", "#3a2a00", "#ffe066", attrMat(0xf8f9fa, { roughness: 0.55 }));

@@ -835,9 +835,59 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
   const crossArm2 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.09, 0.09, 2.1)), steelMat);
   crossArm2.position.y = 0.55;
   anemometer.add(crossArm1, crossArm2);
-  const beaconOrb = new THREE.Mesh(tGeo(new THREE.SphereGeometry(0.28, 10, 8)), beaconMat);
+  const beaconPulseMat = beaconMat.clone();
+  const beaconOrb = new THREE.Mesh(tGeo(new THREE.SphereGeometry(0.28, 10, 8)), beaconPulseMat);
   beaconOrb.position.y = 0.9;
   anemometer.add(beaconOrb);
+
+  // Tower detail pass: deck railings, ladder, guy wires
+  {
+    const towerSpan = (a, b, r, mat) => {
+      const dir = new THREE.Vector3().subVectors(b, a);
+      const len = dir.length();
+      const m = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(r, r, len, 6)), mat);
+      m.position.copy(a).addScaledVector(dir, 0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      weatherGroup.add(m);
+      return m;
+    };
+    const railMatT = tMat(new THREE.MeshStandardMaterial({ color: 0x868e96, metalness: 0.55, roughness: 0.45 }));
+    for (const dy of [3.4, 6.8, 10.2]) {
+      for (const s of [-1, 1]) {
+        const r1 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(5.6, 0.07, 0.07)), railMatT);
+        r1.position.set(0, dy + 0.72, s * 2.75);
+        weatherGroup.add(r1);
+        const r2 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.07, 0.07, 5.6)), railMatT);
+        r2.position.set(s * 2.75, dy + 0.72, 0);
+        weatherGroup.add(r2);
+        const rMid = new THREE.Mesh(tGeo(new THREE.BoxGeometry(5.6, 0.05, 0.05)), railMatT);
+        rMid.position.set(0, dy + 0.4, s * 2.75);
+        weatherGroup.add(rMid);
+      }
+    }
+    for (const lx3 of [-0.32, 0.32]) {
+      const rail = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.045, 0.045, 10.0, 6)), railMatT);
+      rail.position.set(lx3, 5.4, 2.62);
+      weatherGroup.add(rail);
+    }
+    for (let ry = 0.7; ry < 10.1; ry += 0.55) {
+      const rung = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.64, 0.07, 0.07)), railMatT);
+      rung.position.set(0, ry, 2.62);
+      weatherGroup.add(rung);
+    }
+    const wireMat = tMat(new THREE.MeshStandardMaterial({ color: 0x495057, metalness: 0.6, roughness: 0.5 }));
+    for (const [ax2, az2] of [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]]) {
+      towerSpan(
+        new THREE.Vector3(ax2, 11.1, az2),
+        new THREE.Vector3(ax2 * 2.15, 0.12, az2 * 2.15),
+        0.03,
+        wireMat,
+      );
+      const anchor = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.5, 0.3, 0.5)), wireMat);
+      anchor.position.set(ax2 * 2.15, 0.15, az2 * 2.15);
+      weatherGroup.add(anchor);
+    }
+  }
 
   staticColliders.push({ type: "obb", x: WEATHER_POS.x, z: WEATHER_POS.z, yaw: 0, hx: 3.1, hz: 3.1, maxY: 12.5 });
 
@@ -1555,6 +1605,7 @@ export function createPhysicsSandboxSystem(scene, options = {}) {
 
     // 2. Spin NDS Weather Tower Anemometer
     anemometer.rotation.y = t * 2.8;
+    beaconPulseMat.emissiveIntensity = 0.7 + Math.max(0, Math.sin(t * 3.2)) * 1.9;
 
     // 3. Step Classic Noob NPCs (patrol + momentum knockdown + tumble/slide + get-up!)
     for (const n of noobNpcs) {
