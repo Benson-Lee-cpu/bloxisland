@@ -7213,6 +7213,93 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     sboard.castShadow = true;
     signGrp.add(sboard);
     attractionsGroup.add(signGrp);
+    // Geometry-level pass from measured world AABB: parapet ring, cornice
+    // band, door canopy with porch light, front window shutters.
+    const worldBox = new THREE.Box3().setFromObject(ent.group);
+    const H = worldBox.max.y - gy;
+    if (H > 2.5 && H < 40) {
+      const acx = (worldBox.min.x + worldBox.max.x) * 0.5;
+      const acz = (worldBox.min.z + worldBox.max.z) * 0.5;
+      const cosY = Math.cos(yaw);
+      const sinY = Math.sin(yaw);
+      let hx = 0.5;
+      let hz = 0.5;
+      for (const [wx, wz] of [
+        [worldBox.min.x, worldBox.min.z],
+        [worldBox.min.x, worldBox.max.z],
+        [worldBox.max.x, worldBox.min.z],
+        [worldBox.max.x, worldBox.max.z],
+      ]) {
+        const dx = wx - acx;
+        const dz = wz - acz;
+        hx = Math.max(hx, Math.abs(dx * cosY - dz * sinY));
+        hz = Math.max(hz, Math.abs(dx * sinY + dz * cosY));
+      }
+      const trimGrp = new THREE.Group();
+      trimGrp.position.set(acx, gy, acz);
+      trimGrp.rotation.y = yaw;
+      attractionsGroup.add(trimGrp);
+      const trimMat = attrMat(0xe8e2d4, { roughness: 0.6 });
+      const accentMat2 = attrMat(0x6f4a2a, { roughness: 0.7 });
+      const parapetY = H * 0.92;
+      for (const s of [-1, 1]) {
+        const pFront = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + 0.24, 0.34, 0.18), trimMat);
+        pFront.position.set(0, parapetY, s * hz);
+        pFront.castShadow = true;
+        trimGrp.add(pFront);
+        const pSide = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.34, hz * 2 + 0.24), trimMat);
+        pSide.position.set(s * hx, parapetY, 0);
+        pSide.castShadow = true;
+        trimGrp.add(pSide);
+        for (const cs of [-1, 1]) {
+          const finial = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), accentMat2);
+          finial.position.set(cs * hx, parapetY + 0.26, s * hz);
+          trimGrp.add(finial);
+        }
+      }
+      const corniceY = H * 0.64;
+      for (const s of [-1, 1]) {
+        const cFront = new THREE.Mesh(new THREE.BoxGeometry(hx * 2 + 0.3, 0.16, 0.14), accentMat2);
+        cFront.position.set(0, corniceY, s * (hz + 0.04));
+        trimGrp.add(cFront);
+        const cSide = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, hz * 2 + 0.3), accentMat2);
+        cSide.position.set(s * (hx + 0.04), corniceY, 0);
+        trimGrp.add(cSide);
+      }
+      // Door canopy with porch light (front face, local +Z)
+      const canopyGrp = new THREE.Group();
+      canopyGrp.position.set(0, 2.55, hz + 0.5);
+      canopyGrp.rotation.x = -0.38;
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.1, 1.2), accentMat2);
+      canopy.castShadow = true;
+      canopyGrp.add(canopy);
+      const porchLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.5, 0.14, 0.5),
+        attrMat(0xffe9a8, { emissive: 0xffd76a, emissiveIntensity: 1.1 }),
+      );
+      porchLight.position.y = -0.12;
+      canopyGrp.add(porchLight);
+      trimGrp.add(canopyGrp);
+      for (const s of [-1, 1]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.1), accentMat2);
+        bracket.position.set(s * 1.05, 2.25, hz + 0.28);
+        bracket.rotation.x = 0.5;
+        trimGrp.add(bracket);
+      }
+      // Front windows with shutters
+      const winGlowMat = attrMat(0xffe9a8, { emissive: 0xffd76a, emissiveIntensity: 0.65, roughness: 0.4 });
+      for (const s of [-1, 1]) {
+        const wxp = s * hx * 0.45;
+        const win = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.15, 0.08), winGlowMat);
+        win.position.set(wxp, 1.95, hz + 0.05);
+        trimGrp.add(win);
+        for (const so of [-0.62, 0.62]) {
+          const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.15, 0.06), accentMat2);
+          shutter.position.set(wxp + so, 1.95, hz + 0.06);
+          trimGrp.add(shutter);
+        }
+      }
+    }
   }
 
   function instantiateCreationSpec(spec) {
