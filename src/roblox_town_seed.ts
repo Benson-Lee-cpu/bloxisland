@@ -228,6 +228,26 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: -2, y0: 18, z0: -3, x1: -1, y1: 19, z1: 2, color: "white", emit: 0.6 },
       { op: "box", x0: 1, y0: 18, z0: -3, x1: 2, y1: 19, z1: 2, color: "white", emit: 0.6 },
       { op: "box", x0: -1, y0: 18, z0: -1, x1: 1, y1: 19, z1: 0, color: "white", emit: 0.6 },
+      // Detail remodel: front roof dormers flanking the helipad
+      { op: "box", x0: -9, y0: 18, z0: 4, x1: -6, y1: 21, z1: 7, color: "white" },
+      { op: "box", x0: -8, y0: 19, z0: 7, x1: -7, y1: 20, z1: 7, color: "glass", emit: 0.7, mirrorX: true },
+      { op: "roofPyramid", x0: -10, yBase: 21, z0: 3, x1: -5, z1: 8, color: "teal", trim: "white" },
+      { op: "box", x0: 6, y0: 18, z0: 4, x1: 9, y1: 21, z1: 7, color: "white" },
+      { op: "box", x0: 7, y0: 19, z0: 7, x1: 8, y1: 20, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: 5, yBase: 21, z0: 3, x1: 10, z1: 8, color: "teal", trim: "white" },
+      // Vent stack at the back corner + cap
+      { op: "box", x0: -9, y0: 18, z0: -6, x1: -7, y1: 23, z1: -4, color: "slate" },
+      { op: "box", x0: -10, y0: 23, z0: -7, x1: -6, y1: 24, z1: -3, color: "teal" },
+      // Glowing sign band under the red cross
+      { op: "box", x0: -7, y0: 7, z0: 6, x1: 7, y1: 8, z1: 7, color: "red", emit: 0.6 },
+      // Top-floor window shutters (mirrored pair)
+      { op: "box", x0: 3, y0: 13, z0: 6, x1: 4, y1: 16, z1: 7, color: "teal", mirrorX: true },
+      { op: "box", x0: 9, y0: 13, z0: 6, x1: 10, y1: 16, z1: 7, color: "teal", mirrorX: true },
+      // ER canopy edge lights
+      { op: "box", x0: -6, y0: 4, z0: 9, x1: -5, y1: 5, z1: 10, color: "redGlow", emit: 1.2, mirrorX: true },
+      { op: "box", x0: -1, y0: 4, z0: 9, x1: 1, y1: 5, z1: 10, color: "redGlow", emit: 1.2 },
+      // Fascia corner caps
+      { op: "box", x0: -11, y0: 18, z0: 6, x1: -10, y1: 19, z1: 7, color: "yellow", emit: 0.4, mirrorX: true },
     ],
     parts: [
       {
