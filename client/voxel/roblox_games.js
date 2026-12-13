@@ -520,6 +520,94 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
     wardrobes.push({ x: w.x, z: w.z, rx: 1.55, rz: 1.55 });
   }
 
+  // Hallway detail pass: chandeliers (flicker with sconces), luggage cart,
+  // dead potted plants, gold skirting, framed portraits on the pillars.
+  {
+    const chandMat = makePlasticMat("#ffd9a0", { emissive: "#ffbb33", emissiveIntensity: 0.85 });
+    sconceMats.push(chandMat);
+    for (const cz2 of [10.5, -5]) {
+      const rod = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 6)), trimMat);
+      rod.position.set(DX, 5.9, cz2);
+      doorsGroup.add(rod);
+      const ring = new THREE.Mesh(tGeo(new THREE.TorusGeometry(1.15, 0.07, 8, 24)), trimMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(DX, 4.95, cz2);
+      doorsGroup.add(ring);
+      for (let ci = 0; ci < 6; ci++) {
+        const ca = (ci / 6) * Math.PI * 2;
+        const candle = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.06, 0.06, 0.42, 6)), chandMat);
+        candle.position.set(DX + Math.cos(ca) * 1.15, 5.22, cz2 + Math.sin(ca) * 1.15);
+        doorsGroup.add(candle);
+      }
+      const dropOrb = new THREE.Mesh(tGeo(new THREE.SphereGeometry(0.17, 10, 8)), chandMat);
+      dropOrb.position.set(DX, 4.5, cz2);
+      doorsGroup.add(dropOrb);
+    }
+    // Luggage cart with stacked suitcases (west side)
+    const cartGrp = new THREE.Group();
+    cartGrp.position.set(DX - 3.5, 0.26, 7.5);
+    cartGrp.rotation.y = 0.25;
+    const cartFrame = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.15, 1.5, 0.75)), trimMat);
+    cartFrame.position.y = 0.85;
+    cartFrame.castShadow = true;
+    cartGrp.add(cartFrame);
+    const suit1 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.88, 0.52, 0.58)), makePlasticMat("#8c3b2e", { roughness: 0.6 }));
+    suit1.position.set(0, 0.62, 0.44);
+    cartGrp.add(suit1);
+    const suit2 = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.72, 0.44, 0.5)), makePlasticMat("#26547c", { roughness: 0.6 }));
+    suit2.position.set(0.05, 1.1, 0.44);
+    suit2.rotation.y = 0.15;
+    cartGrp.add(suit2);
+    for (const wz of [-0.42, 0.42]) {
+      const wheel = new THREE.Mesh(tGeo(new THREE.TorusGeometry(0.28, 0.07, 8, 16)), trimMat);
+      wheel.position.set(-0.62, 0.28, wz);
+      wheel.rotation.y = Math.PI / 2;
+      cartGrp.add(wheel);
+    }
+    const cartHandle = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.045, 0.045, 1.1, 6)), trimMat);
+    cartHandle.rotation.z = Math.PI / 2;
+    cartHandle.position.set(0, 1.72, -0.3);
+    cartGrp.add(cartHandle);
+    doorsGroup.add(cartGrp);
+    // Dead potted plants flanking the carpet
+    const potMat = makePlasticMat("#5c3621", { roughness: 0.8 });
+    const branchMat = makePlasticMat("#2e2620", { roughness: 0.95 });
+    for (const [px4, pz4] of [[DX - 4.6, 13.5], [DX + 4.6, 13.5], [DX - 4.6, -3]]) {
+      const pot = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.34, 0.26, 0.55, 10)), potMat);
+      pot.position.set(px4, 0.5, pz4);
+      pot.castShadow = true;
+      doorsGroup.add(pot);
+      for (let bi = 0; bi < 3; bi++) {
+        const ang = (bi / 3) * Math.PI * 2 + px4;
+        const br = new THREE.Mesh(tGeo(new THREE.CylinderGeometry(0.03, 0.05, 1.25, 6)), branchMat);
+        br.position.set(px4 + Math.cos(ang) * 0.22, 1.25, pz4 + Math.sin(ang) * 0.22);
+        br.rotation.set(Math.sin(ang) * 0.45, 0, -Math.cos(ang) * 0.45);
+        doorsGroup.add(br);
+      }
+    }
+    // Gold skirting boards along hall edges + pillar portrait frames
+    for (const s of [-1, 1]) {
+      const skirt = new THREE.Mesh(tGeo(new THREE.BoxGeometry(0.16, 0.3, 36.5)), trimMat);
+      skirt.position.set(DX + s * 5.15, 0.38, DZ - 1);
+      doorsGroup.add(skirt);
+    }
+    const portraitCols = ["#2b2118", "#26303a", "#3a2b20", "#33202c", "#22301f"];
+    doorFramesZ.forEach((fz, fi) => {
+      for (const s of [-1, 1]) {
+        if ((fi + (s > 0 ? 1 : 0)) % 2 === 0) continue;
+        const frame = new THREE.Mesh(tGeo(new THREE.BoxGeometry(1.0, 1.3, 0.08)), trimMat);
+        frame.position.set(DX + s * 3.9, 2.8, fz + 0.45);
+        doorsGroup.add(frame);
+        const canvasM = new THREE.Mesh(
+          tGeo(new THREE.BoxGeometry(0.82, 1.12, 0.1)),
+          makePlasticMat(portraitCols[(fi + (s > 0 ? 2 : 0)) % portraitCols.length], { roughness: 0.85 }),
+        );
+        canvasM.position.set(DX + s * 3.9, 2.8, fz + 0.46);
+        doorsGroup.add(canvasM);
+      }
+    });
+  }
+
   // RUSH Entity (Smoky dark-violet & neon-cyan face orb that speeds down the corridor!)
   const rushGroup = new THREE.Group();
   const rushCore = new THREE.Mesh(
