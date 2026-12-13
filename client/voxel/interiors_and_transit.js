@@ -691,7 +691,7 @@ function buildProceduralRoom(creation) {
     vox.put(-2, 7, 32, "brass", 0.6);
     vox.put(1, 7, 32, "brass", 0.6);
     vox.box(-5, 16, 33, 5, 18, 35, "warmGlow", 1.2);
-    vox.box(-2, 19, 31, 2, 21, 33, "#5ef28c", 1.1);
+    vox.box(-2, 23, 31, 2, 24, 33, "#5ef28c", 1.1);
   };
   buildWallShell();
 
@@ -1346,12 +1346,18 @@ function buildProceduralRoom(creation) {
     fineVox.box(bx2, 34, -64, bx2, 34 + bh, -60, bookCols[i % bookCols.length]);
   }
   fineVox.box(-20, 34, -64, -18, 38, -60, "#b5651d");
-  // Wall clock above the entry door (front wall)
-  vox.box(-3, 15, 32, 3, 20, 33, pal.rafter);
-  fineVox.box(-4, 32, 62, 4, 38, 63, "#f2eee4");
-  fineVox.box(0, 35, 60, 0, 38, 61, "#212529");
-  fineVox.box(0, 36, 60, 4, 36, 61, "#212529");
-  fineVox.put(0, 38, 60, "#212529");
+  // Wall clock above the entry door (front wall) — enlarged high-contrast face
+  vox.box(-5, 14, 32, 5, 22, 33, "#2b2118");
+  fineVox.box(-6, 30, 62, 6, 42, 63, "#ffffff");
+  // Hour ticks at 12 / 3 / 6 / 9
+  fineVox.box(-1, 40, 60, 1, 42, 61, "#111111");
+  fineVox.box(-1, 30, 60, 1, 32, 61, "#111111");
+  fineVox.box(-6, 35, 60, -4, 37, 61, "#111111");
+  fineVox.box(4, 35, 60, 6, 37, 61, "#111111");
+  // Thick dark hands centred on the face (hour ~10, minute ~2)
+  fineVox.box(-3, 37, 60, -1, 40, 61, "#111111");
+  fineVox.box(1, 36, 60, 4, 38, 61, "#111111");
+  fineVox.put(0, 36, 60, "#111111");
   // Corner potted plants
   for (const [px3, pz3] of [[-27, -27], [27, -27], [-27, 24], [27, 24]]) {
     vox.box(px3 - 2, 0, pz3 - 2, px3 + 2, 3, pz3 + 2, "#b5651d");
