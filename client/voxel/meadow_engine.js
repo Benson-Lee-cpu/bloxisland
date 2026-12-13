@@ -7299,6 +7299,53 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
           trimGrp.add(shutter);
         }
       }
+      // Roof-level remodel: ridge beam, chimney, dormers, corner quoins, side windows
+      const ridgeY = H * 0.92;
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(hx * 1.7, 0.22, 0.34), accentMat2);
+      ridge.position.set(0, ridgeY + 0.1, 0);
+      ridge.castShadow = true;
+      trimGrp.add(ridge);
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.3, 0.55), attrMat(0x9c4a3c, { roughness: 0.85 }));
+      chimney.position.set(hx * 0.42, ridgeY + 0.55, -hz * 0.22);
+      chimney.castShadow = true;
+      trimGrp.add(chimney);
+      const chimCap = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.14, 0.78), trimMat);
+      chimCap.position.set(hx * 0.42, ridgeY + 1.25, -hz * 0.22);
+      trimGrp.add(chimCap);
+      for (const s of [-1, 1]) {
+        const dormer = new THREE.Group();
+        dormer.position.set(s * hx * 0.48, ridgeY - 0.55, hz * 0.72);
+        const dBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.05, 0.8), trimMat);
+        dBody.castShadow = true;
+        dormer.add(dBody);
+        const dRoof = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.72, 0.55, 4), accentMat2);
+        dRoof.rotation.y = Math.PI / 4;
+        dRoof.scale.set(1, 1, 0.62);
+        dRoof.position.y = 0.78;
+        dormer.add(dRoof);
+        const dWin = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.6, 0.06), winGlowMat);
+        dWin.position.set(0, 0.05, 0.42);
+        dormer.add(dWin);
+        trimGrp.add(dormer);
+      }
+      for (const [qx3, qz3] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) {
+        const nQ = Math.max(2, Math.floor(corniceY / 0.85));
+        for (let qi = 0; qi < nQ; qi++) {
+          const quoin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.5, 0.42), trimMat);
+          quoin.position.set(qx3, 0.45 + qi * 0.85, qz3);
+          trimGrp.add(quoin);
+        }
+      }
+      for (const s of [-1, 1]) {
+        const swin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.0, 0.85), winGlowMat);
+        swin.position.set(s * (hx + 0.05), 2.0, 0);
+        trimGrp.add(swin);
+        for (const so of [-0.6, 0.6]) {
+          const ssh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, 0.32), accentMat2);
+          ssh.position.set(s * (hx + 0.06), 2.0, so);
+          trimGrp.add(ssh);
+        }
+      }
     }
   }
 
