@@ -3396,6 +3396,46 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     tent.castShadow = true;
     attractionsGroup.add(tent);
   });
+  // --- Campfire detail pass: inner stone ring, kettle tripod, lantern, guitar ---
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + 0.26;
+    attrBox(0.34, 0.3, 0.32, stoneMat, CAMP[0] + Math.cos(a) * 1.05, campY + 0.32, CAMP[1] + Math.sin(a) * 1.05, a + 0.4);
+  }
+  {
+    const apex = new THREE.Vector3(CAMP[0], campY + 2.0, CAMP[1]);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2 + 0.5;
+      const foot = new THREE.Vector3(CAMP[0] + Math.cos(a) * 1.35, campY + 0.05, CAMP[1] + Math.sin(a) * 1.35);
+      attractionsGroup.add(attrSpan(foot, apex, 0.045, darkWoodMat));
+    }
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), attrMat(0x343a40, { metalness: 0.5 }));
+    chain.position.set(CAMP[0], campY + 1.72, CAMP[1]);
+    attractionsGroup.add(chain);
+    const pot = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 9), attrMat(0x212529, { metalness: 0.55, roughness: 0.45 }));
+    pot.scale.y = 0.78;
+    pot.position.set(CAMP[0], campY + 1.32, CAMP[1]);
+    pot.castShadow = true;
+    attractionsGroup.add(pot);
+    const lanternPost = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.5, 7), darkWoodMat);
+    lanternPost.position.set(CAMP[0] + 2.6, campY + 0.75, CAMP[1] + 1.2);
+    lanternPost.castShadow = true;
+    attractionsGroup.add(lanternPost);
+    attrBox(0.3, 0.36, 0.3, attrMat(0xffe8a3, { emissive: 0xffd76a, emissiveIntensity: 1.3 }), CAMP[0] + 2.6, campY + 1.62, CAMP[1] + 1.2);
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 6), darkWoodMat);
+    stick.position.set(CAMP[0] + 2.2, campY + 0.75, CAMP[1] + 2.0);
+    stick.rotation.set(0.9, 0, 0.5);
+    attractionsGroup.add(stick);
+    attrBox(0.16, 0.16, 0.2, attrMat(0xfff6e0), CAMP[0] + 1.85, campY + 1.08, CAMP[1] + 2.35);
+    const guitarBody = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.78, 0.14), attrMat(0xc97b3d, { roughness: 0.6 }));
+    guitarBody.position.set(CAMP[0] - 2.9, campY + 0.62, CAMP[1] + 1.4);
+    guitarBody.rotation.set(0, 0.6, -0.35);
+    guitarBody.castShadow = true;
+    attractionsGroup.add(guitarBody);
+    const guitarNeck = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.85, 0.09), darkWoodMat);
+    guitarNeck.position.set(CAMP[0] - 2.72, campY + 1.28, CAMP[1] + 1.32);
+    guitarNeck.rotation.set(0, 0.6, -0.35);
+    attractionsGroup.add(guitarNeck);
+  }
 
   // --- Dance floor (south-east plaza corner) ---
   const DANCE = [10, 12];
@@ -4219,6 +4259,49 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     hutRoof.rotation.y = Math.PI / 4;
     windmill.add(hutRoof);
     attractionsGroup.add(windmill);
+    // --- Detail pass: lattice blade bars, tail fin, window, fence ---
+    for (const holder of windmillBlades.children) {
+      for (const by of [1.2, 2.05, 2.9]) {
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.1, 0.06), attrMat(0x6f4a2a));
+        bar.position.set(0, by, 0.09);
+        holder.add(bar);
+      }
+      const tipBar = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.1, 0.06), attrMat(0x6f4a2a));
+      tipBar.position.set(0, 3.55, 0.09);
+      holder.add(tipBar);
+    }
+    const tailBoom = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.0, 7), attrMat(0x6f4a2a));
+    tailBoom.rotation.x = Math.PI / 2;
+    tailBoom.position.set(0, 6.9, -3.1);
+    windmill.add(tailBoom);
+    const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 1.9), attrMat(0xef476f));
+    tailFin.position.set(0, 6.9, -4.7);
+    tailFin.castShadow = true;
+    windmill.add(tailFin);
+    const winGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.55, 0.7, 0.1),
+      attrMat(0xffe9a8, { emissive: 0xffd76a, emissiveIntensity: 0.9 }),
+    );
+    winGlow.position.set(0, 3.6, 2.18);
+    windmill.add(winGlow);
+    const doorStepW = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.3, 0.8), attrMat(0x8d99ae, { roughness: 0.95 }));
+    doorStepW.position.set(0, 0.15, 2.6);
+    windmill.add(doorStepW);
+    const fencePts = [];
+    for (let i = 0; i <= 6; i++) {
+      const a = -Math.PI / 3 + (i / 6) * ((Math.PI * 2) / 3);
+      const fx2 = 34 + Math.sin(a) * 5.2;
+      const fz2 = -26 + Math.cos(a) * 5.2;
+      const fy2 = getIslandGroundHeight(fx2, fz2);
+      const fp2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.0, 0.14), darkWoodMat);
+      fp2.position.set(fx2, fy2 + 0.5, fz2);
+      fp2.castShadow = true;
+      attractionsGroup.add(fp2);
+      fencePts.push(new THREE.Vector3(fx2, fy2 + 0.92, fz2));
+    }
+    for (let i = 0; i < fencePts.length - 1; i++) {
+      attractionsGroup.add(attrSpan(fencePts[i], fencePts[i + 1], 0.045, darkWoodMat));
+    }
   }
   const sailPoints = [];
   for (let i = 0; i < 28; i++) {
@@ -4437,6 +4520,42 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       lighthouseBeamGroup.add(beam);
     }
     attractionsGroup.add(lighthouseBeamGroup);
+    // --- Detail pass: gallery railing, fog horn, window slits, rocks ---
+    const railRing = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.05, 6, 28), attrMat(0x343a40, { metalness: 0.5, roughness: 0.4 }));
+    railRing.rotation.x = Math.PI / 2;
+    railRing.position.set(lx, towerTopY + 0.85, lz);
+    attractionsGroup.add(railRing);
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 6), attrMat(0x343a40, { metalness: 0.5 }));
+      post.position.set(lx + Math.cos(a) * 2.25, towerTopY + 0.55, lz + Math.sin(a) * 2.25);
+      attractionsGroup.add(post);
+    }
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.3, 10), attrMat(0xffd23f, { metalness: 0.3, roughness: 0.45 }));
+    horn.position.set(lx + 1.85, towerTopY + 0.75, lz - 0.6);
+    horn.rotation.z = -Math.PI / 2.3;
+    horn.castShadow = true;
+    attractionsGroup.add(horn);
+    const winMat = attrMat(0xffe9a8, { emissive: 0xffd76a, emissiveIntensity: 0.8 });
+    for (let i = 0; i < 3; i++) {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.55, 0.36), winMat);
+      const wy = baseY + 4.4 + i * 2.7;
+      win.position.set(lx, wy, lz + (2.05 - i * 0.18));
+      attractionsGroup.add(win);
+    }
+    const doorStep = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.35, 0.9), attrMat(0x8d99ae, { roughness: 0.95 }));
+    doorStep.position.set(lx, baseY + 1.95, lz + 2.85);
+    doorStep.receiveShadow = true;
+    attractionsGroup.add(doorStep);
+    const rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    [[-3.2, 1.8, 1.3], [3.0, 2.4, 1.0], [-1.5, -3.4, 1.6], [2.6, -3.0, 0.85]].forEach(([ox, oz, s], ri) => {
+      const rk = new THREE.Mesh(rockGeo, attrMat(0x7d8aa0, { roughness: 1, flatShading: true }));
+      rk.position.set(lx + ox, baseY + 0.7 * s, lz + oz);
+      rk.scale.set(s, s * 0.75, s);
+      rk.rotation.set(ri * 0.7, ri * 1.3, ri * 0.4);
+      rk.castShadow = true;
+      attractionsGroup.add(rk);
+    });
   }
 
   // Vice Blox Wheel: ferris wheel on the beach flats SE of the venue
@@ -4529,6 +4648,55 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     boothRoof.position.set(3.4, 2.6, 2.2);
     boothRoof.rotation.y = Math.PI / 4;
     base.add(boothRoof);
+    // --- Detail pass: braces, queue rails, sign, flag, leg pads ---
+    for (const zo of [-1.0, 1.0]) {
+      const braceD = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 5.4, 7), steel);
+      braceD.position.set(0, 4.6, zo);
+      braceD.rotation.z = 0.72;
+      base.add(braceD);
+      const braceD2 = braceD.clone();
+      braceD2.rotation.z = -0.72;
+      base.add(braceD2);
+    }
+    for (const sgn of [-1, 1]) {
+      for (const zo of [-1.6, 1.6]) {
+        const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.3, 10), attrMat(0xb8bec9, { roughness: 0.9 }));
+        pad.position.set(sgn * 2.35, 0.15, zo * 0.85);
+        pad.receiveShadow = true;
+        base.add(pad);
+      }
+    }
+    const railMat = attrMat(0xffd23f, { roughness: 0.4, metalness: 0.3 });
+    for (const sx of [-1.7, 1.7]) {
+      for (const sz of [2.2, 4.6]) {
+        const rp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 7), railMat);
+        rp.position.set(sx, 0.5, sz);
+        base.add(rp);
+      }
+      const sideRail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 2.5), railMat);
+      sideRail.position.set(sx, 0.98, 3.4);
+      base.add(sideRail);
+    }
+    const frontRail = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.08, 0.08), railMat);
+    frontRail.position.set(0, 0.98, 4.6);
+    base.add(frontRail);
+    const signBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(2.4, 0.8, 0.1),
+      attrMat(0xfff6e0, { emissive: 0xffedb5, emissiveIntensity: 0.35 }),
+    );
+    signBoard.position.set(3.4, 1.75, 2.95);
+    signBoard.rotation.y = 0.4;
+    base.add(signBoard);
+    const flagPole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.2, 6), steel);
+    flagPole.position.set(3.4, 3.9, 2.2);
+    base.add(flagPole);
+    const flag = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.04), attrMat(0xef476f, { side: THREE.DoubleSide }));
+    flag.position.set(3.95, 4.7, 2.2);
+    base.add(flag);
+    const motorBox = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.9, 1.1), attrMat(0x495057, { metalness: 0.4, roughness: 0.5 }));
+    motorBox.position.set(-3.2, 0.45, -0.6);
+    motorBox.castShadow = true;
+    base.add(motorBox);
   }
 
   const stepAttractions3 = (dt, t) => {
