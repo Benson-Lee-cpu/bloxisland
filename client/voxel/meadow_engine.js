@@ -3864,6 +3864,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     toastOnce("pier", Math.hypot(px - pierEndPos[0], pz - pierEndPos[1]), 4.5, "🎣 Fishing pier — hang out at the end to catch fish!");
     toastOnce("westdock", Math.hypot(px - westPierEndPos[0], pz - westPierEndPos[1]), 4.5, "🚤 West Dock rentals — sailboats bobbing by the pier!");
     toastOnce("lighthouse", Math.hypot(px - lighthousePos[0], pz - lighthousePos[1]), 8, "🗼 Vice Blox Lighthouse — its beam sweeps the bay at night!");
+    toastOnce("ferris", Math.hypot(px - FERRIS_POS[0], pz - FERRIS_POS[1]), 10, "🎡 Vice Blox Wheel — gondolas turning over the beach!");
     toastOnce("picnic", Math.hypot(px - PICNIC[0], pz - PICNIC[1]), 6, "🧺 Picnic grove — perfect lunch spot!");
     toastOnce("playground", Math.hypot(px - PLAY[0], pz - PLAY[1]), 6, "🛝 Playground — swings are warmed up!");
     if (trampToastShown === false && trampolines.some((tp) => Math.hypot(px - tp.x, pz - tp.z) < 2.4)) {
@@ -4438,8 +4439,103 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     attractionsGroup.add(lighthouseBeamGroup);
   }
 
+  // Vice Blox Wheel: ferris wheel on the beach flats SE of the venue
+  const FERRIS_POS = [89, 54];
+  const ferrisWheel = new THREE.Group();
+  const ferrisGondolas = [];
+  let ferrisAngle = 0;
+  {
+    const [fx, fz] = FERRIS_POS;
+    const fy = getIslandGroundHeight(fx, fz);
+    const base = new THREE.Group();
+    base.position.set(fx, fy, fz);
+    base.rotation.y = pierYaw;
+    attractionsGroup.add(base);
+    const steel = attrMat(0x9aa5b1, { metalness: 0.55, roughness: 0.45 });
+    const paintMat = attrMat(0xef476f, { roughness: 0.45, metalness: 0.15 });
+    for (const sgn of [-1, 1]) {
+      for (const zo of [-1.6, 1.6]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 10.2, 8), steel);
+        leg.position.set(sgn * 2.1, 4.9, zo * 0.62);
+        leg.rotation.x = zo > 0 ? 0.18 : -0.18;
+        leg.rotation.z = sgn > 0 ? -0.21 : 0.21;
+        leg.castShadow = true;
+        base.add(leg);
+      }
+    }
+    const brace = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.22, 0.22), steel);
+    brace.position.set(0, 2.2, 0);
+    base.add(brace);
+    const HUB_Y = 9.6;
+    const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 4.4, 10), paintMat);
+    axle.rotation.x = Math.PI / 2;
+    axle.position.y = HUB_Y;
+    axle.castShadow = true;
+    base.add(axle);
+    ferrisWheel.position.y = HUB_Y;
+    base.add(ferrisWheel);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(7.5, 0.17, 10, 48), paintMat);
+    rim.castShadow = true;
+    ferrisWheel.add(rim);
+    const rimInner = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.11, 8, 40), steel);
+    ferrisWheel.add(rimInner);
+    for (let i = 0; i < 8; i++) {
+      const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 7.5, 6), steel);
+      const a = (i / 8) * Math.PI * 2;
+      spoke.position.set(Math.cos(a) * 3.75, Math.sin(a) * 3.75, 0);
+      spoke.rotation.z = a - Math.PI / 2;
+      ferrisWheel.add(spoke);
+    }
+    const hubCap = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 12, 10),
+      attrMat(0xffd23f, { emissive: 0xffb703, emissiveIntensity: 0.7 }),
+    );
+    ferrisWheel.add(hubCap);
+    const lightMat = attrMat(0xfff3bf, { emissive: 0xffe9a8, emissiveIntensity: 1.1 });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), lightMat);
+      bulb.position.set(Math.cos(a) * 7.5, Math.sin(a) * 7.5, 0.22);
+      ferrisWheel.add(bulb);
+    }
+    const gondolaCols = [0xef476f, 0xffd166, 0x06d6a0, 0x118ab2, 0x9b5de5, 0xff9770, 0x4cc9f0, 0x80ed99];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const pivot = new THREE.Group();
+      pivot.position.set(Math.cos(a) * 7.5, Math.sin(a) * 7.5, 0);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.9, 0.09), steel);
+      arm.position.y = -0.45;
+      pivot.add(arm);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.05, 1.15), attrMat(gondolaCols[i], { roughness: 0.5 }));
+      cabin.position.y = -1.25;
+      cabin.castShadow = true;
+      pivot.add(cabin);
+      const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.05, 0.55, 4), attrMat(0xf8f9fa));
+      canopy.position.y = -0.55;
+      canopy.rotation.y = Math.PI / 4;
+      pivot.add(canopy);
+      ferrisWheel.add(pivot);
+      ferrisGondolas.push(pivot);
+    }
+    const plat = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.5, 2.6), attrMat(0xb08954));
+    plat.position.set(0, 0.25, 2.6);
+    plat.receiveShadow = true;
+    base.add(plat);
+    const booth = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.2, 1.4), attrMat(0x118ab2));
+    booth.position.set(3.4, 1.1, 2.2);
+    booth.castShadow = true;
+    base.add(booth);
+    const boothRoof = new THREE.Mesh(new THREE.ConeGeometry(1.7, 0.8, 4), attrMat(0xef476f));
+    boothRoof.position.set(3.4, 2.6, 2.2);
+    boothRoof.rotation.y = Math.PI / 4;
+    base.add(boothRoof);
+  }
+
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
+    ferrisAngle = (ferrisAngle + dt * 0.14) % (Math.PI * 2);
+    ferrisWheel.rotation.z = ferrisAngle;
+    for (const gp of ferrisGondolas) gp.rotation.z = -ferrisAngle;
     lighthouseBeamGroup.rotation.y += dt * 0.45;
     const lhNight = TIME_OF_DAY_PRESETS[currentTimeOfDay]?.nightMix ?? 0.42;
     for (const bm of lighthouseBeamMats) bm.opacity = lhNight * 0.16;
