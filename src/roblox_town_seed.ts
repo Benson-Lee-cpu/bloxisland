@@ -152,6 +152,25 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       // Rooftop radio mast
       { op: "box", x0: -9, y0: 15, z0: -4, x1: -8, y1: 22, z1: -3, color: "slate" },
       { op: "box", x0: -10, y0: 20, z0: -4, x1: -7, y1: 21, z1: -3, color: "wallShade" },
+      // Detail remodel: roof dormers with pyramid caps + glowing windows
+      { op: "box", x0: -8, y0: 15, z0: 4, x1: -5, y1: 18, z1: 7, color: "white" },
+      { op: "box", x0: -7, y0: 16, z0: 7, x1: -6, y1: 17, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: -8, yBase: 18, z0: 3, x1: -4, z1: 8, color: "darkBlue", trim: "wallShade" },
+      { op: "box", x0: 0, y0: 15, z0: 4, x1: 3, y1: 18, z1: 7, color: "white" },
+      { op: "box", x0: 1, y0: 16, z0: 7, x1: 2, y1: 17, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: -1, yBase: 18, z0: 3, x1: 4, z1: 8, color: "darkBlue", trim: "wallShade" },
+      // Garage wing chimney + cap
+      { op: "box", x0: 8, y0: 10, z0: -4, x1: 10, y1: 14, z1: -2, color: "slate" },
+      { op: "box", x0: 7, y0: 14, z0: -5, x1: 11, y1: 15, z1: -1, color: "darkBlue" },
+      // Signage band above entrance awning + gold stripe
+      { op: "box", x0: -6, y0: 6, z0: 6, x1: 0, y1: 8, z1: 7, color: "policeBlue" },
+      { op: "box", x0: -6, y0: 5, z0: 6, x1: 0, y1: 6, z1: 7, color: "gold", emit: 0.5 },
+      // Centre upper window shutters
+      { op: "box", x0: -5, y0: 9, z0: 6, x1: -4, y1: 12, z1: 6, color: "darkBlue" },
+      { op: "box", x0: -1, y0: 9, z0: 6, x1: 0, y1: 12, z1: 6, color: "darkBlue" },
+      // Roof fascia corner caps
+      { op: "box", x0: -11, y0: 15, z0: 6, x1: -10, y1: 16, z1: 7, color: "gold", emit: 0.4 },
+      { op: "box", x0: 4, y0: 15, z0: 6, x1: 5, y1: 16, z1: 7, color: "gold", emit: 0.4 },
     ],
     parts: [
       {
