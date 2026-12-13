@@ -5049,6 +5049,148 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   makeWaySign(0, -50, 0.15, ["TRAMPOLINES >", "< PLAZA", "OBBY >"]);
   makeWaySign(-14, 14, 2.4, ["CAMPFIRE >", "PIZZA DINER >", "< PLAZA"]);
 
+  // Game-zone entrance gates: twin posts, beam, double-sided name sign,
+  // plus small themed props per zone.
+  const makeZoneGate = (gx, gz, yaw, title, bg, fg, postMat) => {
+    const gy = getIslandGroundHeight(gx, gz);
+    const grp = new THREE.Group();
+    grp.position.set(gx, gy, gz);
+    grp.rotation.y = yaw;
+    attractionsGroup.add(grp);
+    for (const s of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.21, 4.2, 8), postMat);
+      post.position.set(s * 2.2, 2.1, 0);
+      post.castShadow = true;
+      grp.add(post);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.22, 10), attrMat(0x8d99ae, { roughness: 0.95 }));
+      foot.position.set(s * 2.2, 0.11, 0);
+      foot.receiveShadow = true;
+      grp.add(foot);
+    }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.3, 0.34, 0.3), postMat);
+    beam.position.y = 4.05;
+    beam.castShadow = true;
+    grp.add(beam);
+    const tex = makeSignTexture(title, bg, fg);
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.18 });
+    for (const s of [1, -1]) {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.85, 0.08), faceMat);
+      board.position.set(0, 3.3, s * 0.1);
+      if (s < 0) board.rotation.y = Math.PI;
+      board.castShadow = true;
+      grp.add(board);
+    }
+    return grp;
+  };
+  // DOORS Hotel: dark gate + orange lanterns + dead bushes
+  {
+    const gate = makeZoneGate(-88, 18, Math.PI / 2, "DOORS HOTEL", "#17110d", "#ffd9a0", darkWoodMat);
+    const lantMat = attrMat(0xffb703, { emissive: 0xff9500, emissiveIntensity: 1.4 });
+    for (const s of [-1, 1]) {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), lantMat);
+      lamp.position.set(s * 2.2, 3.1, 0.3);
+      gate.add(lamp);
+      const bush = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.3, 7), attrMat(0x3a3348, { roughness: 1, flatShading: true }));
+      bush.position.set(s * 3.1, 0.6, 0.9);
+      bush.castShadow = true;
+      gate.add(bush);
+    }
+  }
+  // Pet Simulator: rainbow-striped posts + paw-print stones + bone prop
+  {
+    const rainbow = [0xef476f, 0xffd166, 0x06d6a0, 0x118ab2, 0x9b5de5];
+    const gate = makeZoneGate(74, 0, -Math.PI / 2, "PET SIMULATOR", "#123a5c", "#bfe9ff", attrMat(0xf8f9fa, { roughness: 0.5 }));
+    rainbow.forEach((col, i) => {
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.5, 8), attrMat(col, { roughness: 0.5 }));
+      band.position.set(2.2, 0.9 + i * 0.62, 0);
+      gate.add(band);
+      const band2 = band.clone();
+      band2.position.x = -2.2;
+      gate.add(band2);
+    });
+    const pawMat = attrMat(0xf8f9fa, { roughness: 0.8 });
+    for (const [ox2, oz2] of [[-0.7, 1.6], [0.15, 2.3], [-0.5, 3.0]]) {
+      const pad = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), pawMat);
+      pad.scale.set(1, 0.35, 1.25);
+      pad.position.set(ox2, 0.08, oz2);
+      gate.add(pad);
+      for (let ti = -1; ti <= 1; ti++) {
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), pawMat);
+        toe.scale.y = 0.5;
+        toe.position.set(ox2 + ti * 0.26, 0.09, oz2 + 0.38);
+        gate.add(toe);
+      }
+    }
+    const boneGrp = new THREE.Group();
+    boneGrp.position.set(2.9, 0.35, 1.4);
+    boneGrp.rotation.set(0, 0.7, 0.5);
+    const boneShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 8), pawMat);
+    boneShaft.rotation.z = Math.PI / 2;
+    boneGrp.add(boneShaft);
+    for (const e of [-0.55, 0.55]) {
+      for (const eo of [-0.13, 0.13]) {
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), pawMat);
+        knob.position.set(e, eo, 0);
+        boneGrp.add(knob);
+      }
+    }
+    gate.add(boneGrp);
+  }
+  // Disaster Survival: hazard-striped posts + traffic cones
+  {
+    const gate = makeZoneGate(-46, -67, 0.4, "DISASTER SURVIVAL", "#3a2a00", "#ffe066", attrMat(0xf8f9fa, { roughness: 0.55 }));
+    for (const s of [-1, 1]) {
+      for (let bi = 0; bi < 4; bi++) {
+        const stripe = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.2, 0.2, 0.45, 8),
+          attrMat(bi % 2 ? 0x212529 : 0xffd23f, { roughness: 0.55 }),
+        );
+        stripe.position.set(s * 2.2, 0.7 + bi * 0.85, 0);
+        gate.add(stripe);
+      }
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.85, 12), attrMat(0xff7b24, { roughness: 0.55 }));
+      cone.position.set(s * 1.7, 0.43, 1.5);
+      cone.castShadow = true;
+      gate.add(cone);
+      const coneBand = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.18, 12), attrMat(0xf8f9fa));
+      coneBand.position.set(s * 1.7, 0.5, 1.5);
+      gate.add(coneBand);
+    }
+  }
+  // Blox Fruits Dojo: red gate + paper lanterns + planter bushes
+  {
+    const gate = makeZoneGate(46, -67, -0.4, "BLOX FRUITS DOJO", "#5c1210", "#ffe9a8", attrMat(0xc92a2a, { roughness: 0.6 }));
+    const paperMat = attrMat(0xffd9a0, { emissive: 0xff9f43, emissiveIntensity: 0.9 });
+    for (const s of [-1, 1]) {
+      const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), paperMat);
+      lantern.scale.y = 0.8;
+      lantern.position.set(s * 2.2, 3.55, 0.35);
+      gate.add(lantern);
+      const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.34, 0.55, 10), attrMat(0x9a6a3f, { roughness: 0.85 }));
+      planter.position.set(s * 2.9, 0.28, 0.8);
+      planter.castShadow = true;
+      gate.add(planter);
+      const bushTop = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), attrMat(0x3ba348, { roughness: 0.9, flatShading: true }));
+      bushTop.position.set(s * 2.9, 0.95, 0.8);
+      bushTop.castShadow = true;
+      gate.add(bushTop);
+    }
+  }
+  // Weather Tower gate + windsock
+  {
+    const gate = makeZoneGate(55, 50, 2.6, "WEATHER TOWER", "#12333d", "#a5e8ff", attrMat(0x868e96, { metalness: 0.5, roughness: 0.45 }));
+    const sockPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 3.6, 7), attrMat(0x868e96, { metalness: 0.5 }));
+    sockPole.position.set(3.1, 1.8, 0.6);
+    gate.add(sockPole);
+    const sockCols = [0xff7b24, 0xf8f9fa, 0xff7b24];
+    sockCols.forEach((col, i) => {
+      const seg = new THREE.Mesh(new THREE.ConeGeometry(0.3 - i * 0.07, 0.65, 10), attrMat(col, { roughness: 0.7 }));
+      seg.rotation.z = Math.PI / 2 + (i === 1 ? 0.12 : i === 2 ? 0.24 : 0);
+      seg.position.set(3.1 + 0.35 + i * 0.62, 3.55 - i * 0.1, 0.6);
+      gate.add(seg);
+    });
+  }
+
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
     ferrisAngle = (ferrisAngle + dt * 0.14) % (Math.PI * 2);

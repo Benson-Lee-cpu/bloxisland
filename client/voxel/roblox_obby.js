@@ -471,6 +471,24 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       glow.position.y = -h * 0.5 - 0.05;
       mesh.add(glow);
     }
+    // Static platform detail: subtle emissive edge trim on top perimeter
+    if (!opts.moving && !opts.blinking && !opts.customMesh) {
+      const edgeMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: hex, emissiveIntensity: 0.18, roughness: 0.5 }),
+      );
+      const edgeGeoX = trackGeo(new THREE.BoxGeometry(w, 0.05, 0.12));
+      for (const s of [-1, 1]) {
+        const tr = new THREE.Mesh(edgeGeoX, edgeMat);
+        tr.position.set(0, h * 0.5 + 0.025, s * (d * 0.5 - 0.06));
+        mesh.add(tr);
+      }
+      const edgeGeoZ = trackGeo(new THREE.BoxGeometry(0.12, 0.05, d));
+      for (const s of [-1, 1]) {
+        const tr = new THREE.Mesh(edgeGeoZ, edgeMat);
+        tr.position.set(s * (w * 0.5 - 0.06), h * 0.5 + 0.025, 0);
+        mesh.add(tr);
+      }
+    }
     platforms.push(rec);
     return rec;
   }
