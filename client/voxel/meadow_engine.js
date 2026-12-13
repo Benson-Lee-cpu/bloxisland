@@ -3458,6 +3458,52 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       danceTiles.push({ mat, phase });
     }
   }
+  // Dance floor detail: edge trim, speaker stacks, rotating disco ball
+  const discoBall = new THREE.Mesh(
+    new THREE.SphereGeometry(0.72, 20, 14),
+    new THREE.MeshStandardMaterial({ color: 0xdfe6f2, metalness: 1, roughness: 0.18, emissive: 0x8899bb, emissiveIntensity: 0.25 }),
+  );
+  let discoBallRef = discoBall;
+  {
+    const trimMat = attrMat(0xf8f9fa, { roughness: 0.4, emissive: 0xffffff, emissiveIntensity: 0.12 });
+    attrBox(6.5, 0.1, 0.22, trimMat, DANCE[0], danceY + 0.05, DANCE[1] - 3.25);
+    attrBox(6.5, 0.1, 0.22, trimMat, DANCE[0], danceY + 0.05, DANCE[1] + 3.25);
+    attrBox(0.22, 0.1, 6.5, trimMat, DANCE[0] - 3.25, danceY + 0.05, DANCE[1]);
+    attrBox(0.22, 0.1, 6.5, trimMat, DANCE[0] + 3.25, danceY + 0.05, DANCE[1]);
+    const spkMat = attrMat(0x212529, { roughness: 0.55 });
+    for (const [sx, sz] of [[-1, -1], [1, -1]]) {
+      const cxp = DANCE[0] + sx * 3.9;
+      const czp = DANCE[1] + sz * 3.9;
+      const stack = new THREE.Group();
+      stack.position.set(cxp, danceY, czp);
+      stack.lookAt(DANCE[0], danceY, DANCE[1]);
+      const cab = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.25, 0.8), spkMat);
+      cab.position.y = 0.62;
+      cab.castShadow = true;
+      stack.add(cab);
+      const cab2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.68), spkMat);
+      cab2.position.y = 1.66;
+      cab2.castShadow = true;
+      stack.add(cab2);
+      for (const [cy, cr] of [[1.66, 0.26], [0.78, 0.34], [0.38, 0.2]]) {
+        const cone = new THREE.Mesh(new THREE.CylinderGeometry(cr * 0.45, cr, 0.1, 14), attrMat(0x495057, { roughness: 0.6 }));
+        cone.rotation.x = Math.PI / 2;
+        cone.position.set(0, cy, 0.42);
+        stack.add(cone);
+      }
+      attractionsGroup.add(stack);
+    }
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.3, 8), attrMat(0x868e96, { metalness: 0.6, roughness: 0.4 }));
+    pole.position.set(DANCE[0] - 3.9, danceY + 1.65, DANCE[1] + 3.9);
+    pole.castShadow = true;
+    attractionsGroup.add(pole);
+    discoBall.position.set(DANCE[0] - 3.9, danceY + 3.55, DANCE[1] + 3.9);
+    discoBall.castShadow = true;
+    attractionsGroup.add(discoBall);
+    const discoLight = new THREE.PointLight(0xbfd4ff, 5, 13, 1.8);
+    discoLight.position.copy(discoBall.position);
+    attractionsGroup.add(discoLight);
+  }
   let danceActive = false;
 
   // --- Fishing pier off Vice Blox Beach (68, 41), extends seaward ---
@@ -3582,6 +3628,53 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     canopy.castShadow = true;
     attractionsGroup.add(canopy);
   });
+  // --- Picnic detail pass: tableware, cooler, blanket ---
+  {
+    const plateMat = attrMat(0xf8f9fa, { roughness: 0.35 });
+    const cupCols = [0xef476f, 0x118ab2, 0xffd166, 0x06d6a0];
+    const tableSpots = [
+      [PICNIC[0] - 3, PICNIC[1]],
+      [PICNIC[0] + 2.5, PICNIC[1] + 2],
+      [PICNIC[0] - 1, PICNIC[1] + 4.5],
+    ];
+    tableSpots.forEach(([tx3, tz3], ti) => {
+      const ty = getIslandGroundHeight(tx3, tz3) + 0.86;
+      for (const ox of [-0.55, 0.55]) {
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.035, 14), plateMat);
+        plate.position.set(tx3 + ox, ty, tz3);
+        attractionsGroup.add(plate);
+        const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.13, 10), attrMat(cupCols[(ti + (ox > 0 ? 1 : 0)) % 4]));
+        cup.position.set(tx3 + ox * 1.35, ty + 0.07, tz3 + 0.28);
+        attractionsGroup.add(cup);
+      }
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 8), attrMat(0x118ab2, { roughness: 0.4 }));
+      bowl.scale.y = 0.55;
+      bowl.position.set(tx3, ty + 0.05, tz3);
+      attractionsGroup.add(bowl);
+      for (let fi = 0; fi < 3; fi++) {
+        const fruit = new THREE.Mesh(
+          new THREE.SphereGeometry(0.09, 10, 8),
+          attrMat(fi === 1 ? 0x80ed99 : 0xe03131, { roughness: 0.35 }),
+        );
+        fruit.position.set(tx3 + (fi - 1) * 0.13, ty + 0.16, tz3 + (fi % 2 ? 0.08 : -0.06));
+        attractionsGroup.add(fruit);
+      }
+    });
+    const cooler = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.42), attrMat(0xf8f9fa, { roughness: 0.5 }));
+    cooler.position.set(PICNIC[0] - 4.4, getIslandGroundHeight(PICNIC[0] - 4.4, PICNIC[1] + 0.8) + 0.21, PICNIC[1] + 0.8);
+    cooler.castShadow = true;
+    attractionsGroup.add(cooler);
+    attrBox(0.66, 0.09, 0.46, attrMat(0x1971c2), PICNIC[0] - 4.4, cooler.position.y + 0.26, PICNIC[1] + 0.8);
+    const bx = PICNIC[0] + 3.4;
+    const bz = PICNIC[1] - 2.4;
+    const by = getIslandGroundHeight(bx, bz);
+    attrBox(2.4, 0.06, 1.8, attrMat(0xef476f, { roughness: 0.95 }), bx, by + 0.04, bz, 0.5);
+    attrBox(1.9, 0.07, 1.35, attrMat(0xfff1f2, { roughness: 0.95 }), bx, by + 0.045, bz, 0.5);
+    const bplate = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.13, 0.035, 14), plateMat);
+    bplate.position.set(bx - 0.5, by + 0.1, bz + 0.3);
+    attractionsGroup.add(bplate);
+    attrBox(0.34, 0.07, 0.48, attrMat(0x118ab2), bx + 0.55, by + 0.11, bz - 0.25, 0.9);
+  }
 
   // --- Playground: swings + merry-go-round + sandbox (near Happy Home) ---
   const PLAY = [-52, -8];
@@ -3644,6 +3737,59 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   attrBox(3.6, 0.5, 0.22, woodMat, PLAY[0] - 0.5, playY + 0.25, PLAY[1] + 6.1);
   attrBox(0.22, 0.5, 3.4, woodMat, PLAY[0] - 2.2, playY + 0.25, PLAY[1] + 4.6);
   attrBox(0.22, 0.5, 3.4, woodMat, PLAY[0] + 1.2, playY + 0.25, PLAY[1] + 4.6);
+  // --- Playground detail pass: climbing dome + sandbox toys ---
+  {
+    const domeC = [PLAY[0] + 4.8, PLAY[1] - 3.4];
+    const domeY = getIslandGroundHeight(domeC[0], domeC[1]);
+    const domeMat = attrMat(0x495057, { metalness: 0.6, roughness: 0.4 });
+    const ringDefs = [
+      { r: 1.6, y: 0.55 },
+      { r: 1.15, y: 1.15 },
+      { r: 0.62, y: 1.62 },
+    ];
+    const ringPts = ringDefs.map(({ r, y }) => {
+      const pts = [];
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        pts.push(new THREE.Vector3(domeC[0] + Math.cos(a) * r, domeY + y, domeC[1] + Math.sin(a) * r));
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.055, 8, 28), domeMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(domeC[0], domeY + y, domeC[1]);
+      ring.castShadow = true;
+      attractionsGroup.add(ring);
+      return pts;
+    });
+    for (let i = 0; i < 6; i++) {
+      attractionsGroup.add(attrSpan(ringPts[0][i], ringPts[1][i], 0.045, domeMat));
+      attractionsGroup.add(attrSpan(ringPts[1][i], ringPts[2][i], 0.045, domeMat));
+      attractionsGroup.add(attrSpan(ringPts[1][i], ringPts[0][(i + 1) % 6], 0.04, domeMat));
+    }
+    const domeCap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 12), attrMat(0xffd23f));
+    domeCap.position.set(domeC[0], domeY + 1.68, domeC[1]);
+    attractionsGroup.add(domeCap);
+    // sandbox toys: bucket, shovel, sand mound, stray ball
+    const sbx = PLAY[0] - 0.5;
+    const sbz = PLAY[1] + 4.6;
+    const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.19, 0.42, 12), attrMat(0xe03131, { roughness: 0.5 }));
+    bucket.position.set(sbx - 0.9, playY + 0.55, sbz + 0.7);
+    bucket.rotation.z = 0.25;
+    bucket.castShadow = true;
+    attractionsGroup.add(bucket);
+    const shovelStick = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), attrMat(0xffd23f));
+    shovelStick.position.set(sbx + 0.8, playY + 0.55, sbz - 0.6);
+    shovelStick.rotation.set(0.8, 0, -0.5);
+    attractionsGroup.add(shovelStick);
+    attrBox(0.24, 0.06, 0.3, attrMat(0xffd23f), sbx + 0.62, playY + 0.42, sbz - 0.78, 0.5);
+    const mound = new THREE.Mesh(new THREE.SphereGeometry(0.55, 12, 8), attrMat(0xe9d8a6, { roughness: 1 }));
+    mound.scale.y = 0.45;
+    mound.position.set(sbx + 0.3, playY + 0.42, sbz + 0.5);
+    attractionsGroup.add(mound);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), attrMat(0xff9770, { roughness: 0.45 }));
+    ball.position.set(PLAY[0] + 2.6, playY + 0.3, PLAY[1] + 5.6);
+    ball.castShadow = true;
+    attractionsGroup.add(ball);
+  }
 
   // --- Trampoline park (beside the Skate Park) ---
   const trampolines = [];
@@ -3657,6 +3803,25 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.55, 0.1, 20), attrMat(col, { roughness: 0.45 }));
     pad.position.set(tx2, gy + 0.36, tz2);
     attractionsGroup.add(pad);
+    // radial padding stripes + centre target ring + rim handles
+    const stripeMat = attrMat(0xf8f9fa, { roughness: 0.7 });
+    for (let si = 0; si < 6; si++) {
+      const sa = (si / 6) * Math.PI * 2;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.035, 0.17), stripeMat);
+      stripe.position.set(tx2 + Math.cos(sa) * 1.05, gy + 0.425, tz2 + Math.sin(sa) * 1.05);
+      stripe.rotation.y = -sa;
+      attractionsGroup.add(stripe);
+    }
+    const targetRing = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.045, 8, 24), stripeMat);
+    targetRing.rotation.x = Math.PI / 2;
+    targetRing.position.set(tx2, gy + 0.425, tz2);
+    attractionsGroup.add(targetRing);
+    for (const ha of [0.6, Math.PI + 0.6]) {
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.16), stripeMat);
+      handle.position.set(tx2 + Math.cos(ha) * 1.78, gy + 0.3, tz2 + Math.sin(ha) * 1.78);
+      handle.rotation.y = -ha;
+      attractionsGroup.add(handle);
+    }
     trampolines.push({ x: tx2, z: tz2, r: 1.8, topY: gy + 0.41, power });
   });
   let trampToastShown = false;
@@ -3834,6 +3999,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
     emberGeo.attributes.position.needsUpdate = true;
     // Dance floor glow
+    discoBallRef.rotation.y += dt * 0.9;
     const danceDist = Math.hypot(px - DANCE[0], pz - DANCE[1]);
     const shouldDance = danceDist < 9;
     if (shouldDance !== danceActive) {
@@ -4449,6 +4615,46 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     attractionsGroup.add(ring);
   }
   const westPierEndPos = westPoint(westEndD - 0.4);
+  // West dock detail pass: barrels, rope coils, crates, spare life ring
+  {
+    const barrelMat = attrMat(0x9a6a3f, { roughness: 0.85 });
+    const bandMat = attrMat(0x343a40, { metalness: 0.5, roughness: 0.5 });
+    const barrelAt = (bd, bs) => {
+      const [bx2, bz2] = westPoint(bd, bs);
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.92, 12), barrelMat);
+      barrel.position.set(bx2, pierY + 0.1 + 0.46, bz2);
+      barrel.castShadow = true;
+      attractionsGroup.add(barrel);
+      for (const bo of [-0.26, 0.26]) {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.035, 6, 18), bandMat);
+        band.rotation.x = Math.PI / 2;
+        band.position.set(bx2, pierY + 0.56 + bo, bz2);
+        attractionsGroup.add(band);
+      }
+    };
+    barrelAt(westStartD + 3, 1.15);
+    barrelAt(westStartD + 3, -1.15);
+    barrelAt(westEndD - 4, 1.15);
+    const ropeMat = attrMat(0xc9a86a, { roughness: 1 });
+    for (const [rd, rs] of [[westStartD + 7, -1.0], [westEndD - 7, 1.05]]) {
+      const [rx3, rz3] = westPoint(rd, rs);
+      for (let ri = 0; ri < 3; ri++) {
+        const coil = new THREE.Mesh(new THREE.TorusGeometry(0.4 - ri * 0.05, 0.1, 8, 20), ropeMat);
+        coil.rotation.x = Math.PI / 2;
+        coil.position.set(rx3, pierY + 0.2 + ri * 0.17, rz3);
+        coil.castShadow = true;
+        attractionsGroup.add(coil);
+      }
+    }
+    const [cx4, cz4] = westPoint(westStartD + 1.5, -1.05);
+    attrBox(0.85, 0.62, 0.85, attrMat(0xb08954), cx4, pierY + 0.41, cz4, 0.3);
+    attrBox(0.66, 0.5, 0.66, attrMat(0x9a6a3f), cx4 + 0.1, pierY + 0.97, cz4, -0.2);
+    const [lrx, lrz] = westPoint(westStartD + 12, -1.52);
+    const lring = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 8, 18), attrMat(0xff7b24));
+    lring.position.set(lrx, pierY + 0.72, lrz);
+    lring.rotation.y = westYaw;
+    attractionsGroup.add(lring);
+  }
 
   // Vice Blox Lighthouse on the rocky point past the pier (rotating night beam)
   const lighthouseBase = (() => {
