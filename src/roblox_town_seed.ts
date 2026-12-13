@@ -360,6 +360,25 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "clear", x0: -9, y0: 20, z0: -7, x1: -5, y1: 24, z1: -1 },
       { op: "clear", x0: -10, y0: 20, z0: -6, x1: -4, y1: 24, z1: -2 },
       { op: "roofPyramid", x0: -11, yBase: 25, z0: -8, x1: -3, z1: 0, color: "slate", trim: "gold" },
+      // Detail remodel: front roof dormers flanking the bell tower zone
+      { op: "box", x0: -9, y0: 16, z0: 3, x1: -6, y1: 19, z1: 7, color: "white" },
+      { op: "box", x0: -8, y0: 17, z0: 7, x1: -7, y1: 18, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: -10, yBase: 19, z0: 2, x1: -5, z1: 8, color: "slate", trim: "white" },
+      { op: "box", x0: 6, y0: 16, z0: 3, x1: 9, y1: 19, z1: 7, color: "white" },
+      { op: "box", x0: 7, y0: 17, z0: 7, x1: 8, y1: 18, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: 5, yBase: 19, z0: 2, x1: 10, z1: 8, color: "slate", trim: "white" },
+      // Back-right chimney + cap
+      { op: "box", x0: 8, y0: 16, z0: -5, x1: 10, y1: 20, z1: -3, color: "brickDark" },
+      { op: "box", x0: 7, y0: 20, z0: -6, x1: 11, y1: 21, z1: -2, color: "slate" },
+      // Signage band + gold stripe above the centre entry
+      { op: "box", x0: -4, y0: 7, z0: 6, x1: 4, y1: 8, z1: 7, color: "redBrick" },
+      { op: "box", x0: -4, y0: 6, z0: 6, x1: 4, y1: 7, z1: 7, color: "gold", emit: 0.5 },
+      // Upper window shutters + garage door mullions
+      { op: "box", x0: 3, y0: 9, z0: 6, x1: 4, y1: 12, z1: 7, color: "slate", mirrorX: true },
+      { op: "box", x0: 9, y0: 9, z0: 6, x1: 10, y1: 12, z1: 7, color: "slate", mirrorX: true },
+      { op: "box", x0: -6, y0: 0, z0: 6, x1: -5, y1: 7, z1: 6, color: "slate", mirrorX: true },
+      // Fascia corner caps
+      { op: "box", x0: -11, y0: 15, z0: 6, x1: -10, y1: 16, z1: 7, color: "gold", emit: 0.4, mirrorX: true },
     ],
     parts: [
       {
@@ -476,6 +495,23 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 4, y0: 3, z0: 4, x1: 7, y1: 8, z1: 5, color: "glass", emit: 0.75, mirrorX: true },
       { op: "box", x0: -4, y0: 14, z0: 4, x1: 4, y1: 17, z1: 6, color: "slate" },
       { op: "box", x0: -3, y0: 15, z0: 5, x1: 3, y1: 16, z1: 7, color: "emerald", emit: 1.4 },
+      // Detail remodel: front roof dormers flanking the marquee
+      { op: "box", x0: -7, y0: 14, z0: 4, x1: -4, y1: 17, z1: 7, color: "marble" },
+      { op: "box", x0: -6, y0: 15, z0: 7, x1: -5, y1: 16, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: -8, yBase: 17, z0: 3, x1: -3, z1: 8, color: "slate", trim: "stone" },
+      { op: "box", x0: 4, y0: 14, z0: 4, x1: 7, y1: 17, z1: 7, color: "marble" },
+      { op: "box", x0: 5, y0: 15, z0: 7, x1: 6, y1: 16, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: 3, yBase: 17, z0: 3, x1: 8, z1: 8, color: "slate", trim: "stone" },
+      // Back-right chimney + cap
+      { op: "box", x0: 6, y0: 14, z0: -6, x1: 8, y1: 18, z1: -4, color: "stone" },
+      { op: "box", x0: 5, y0: 18, z0: -7, x1: 9, y1: 19, z1: -3, color: "slate" },
+      // Gold signage stripe below the emerald marquee
+      { op: "box", x0: -4, y0: 13, z0: 6, x1: 4, y1: 14, z1: 7, color: "gold", emit: 0.7 },
+      // Window shutters flanking the glass bays
+      { op: "box", x0: 3, y0: 3, z0: 6, x1: 4, y1: 8, z1: 7, color: "slate", mirrorX: true },
+      { op: "box", x0: 7, y0: 3, z0: 6, x1: 8, y1: 8, z1: 7, color: "slate", mirrorX: true },
+      // Slab corner caps
+      { op: "box", x0: -9, y0: 13, z0: 6, x1: -8, y1: 14, z1: 7, color: "gold", emit: 0.4, mirrorX: true },
     ],
     parts: [
       {
