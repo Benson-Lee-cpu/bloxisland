@@ -6986,6 +6986,93 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let isStreamingCreations = false;
   const pendingCreationSpecs = new Map();
 
+  // Exterior trim pass for seed buildings: plinth skirt, corner bushes,
+  // entrance lanterns, stepping stones, and a name sign board.
+  const trimmedBuildings = new Set();
+  function applyBuildingTrim(ent) {
+    const id = ent.data?.id;
+    if (!id || trimmedBuildings.has(id)) return;
+    trimmedBuildings.add(id);
+    if (ent.data?.category !== "building") return;
+    const bx = ent.x;
+    const bz = ent.z;
+    const yaw = ent.yaw || 0;
+    const r = Math.max(2.2, Math.min(9, ent.footprintRadius || 3.4));
+    const gy = getIslandGroundHeight(bx, bz);
+    const fwdX = Math.sin(yaw);
+    const fwdZ = Math.cos(yaw);
+    const rightX = Math.cos(yaw);
+    const rightZ = -Math.sin(yaw);
+    const skirt = new THREE.Mesh(
+      new THREE.BoxGeometry(r * 1.72, 0.22, r * 1.72),
+      attrMat(0x9aa5b1, { roughness: 0.9 }),
+    );
+    skirt.position.set(bx, gy + 0.08, bz);
+    skirt.rotation.y = yaw;
+    skirt.receiveShadow = true;
+    attractionsGroup.add(skirt);
+    const bushMat = attrMat(0x3ba348, { roughness: 0.9, flatShading: true });
+    for (const s of [-1, 1]) {
+      const bush = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 0), bushMat);
+      const ox = bx + fwdX * (r + 0.5) + rightX * s * r * 0.8;
+      const oz = bz + fwdZ * (r + 0.5) + rightZ * s * r * 0.8;
+      bush.position.set(ox, getIslandGroundHeight(ox, oz) + 0.42, oz);
+      bush.castShadow = true;
+      attractionsGroup.add(bush);
+    }
+    const lampPostMat = attrMat(0x343a40, { metalness: 0.5, roughness: 0.45 });
+    const lampHeadMat2 = attrMat(0xfff3bf, { emissive: 0xffe9a8, emissiveIntensity: 1.2 });
+    for (const s of [-1, 1]) {
+      const lx2 = bx + fwdX * (r + 0.7) + rightX * s * (r * 0.55);
+      const lz2 = bz + fwdZ * (r + 0.7) + rightZ * s * (r * 0.55);
+      const ly2 = getIslandGroundHeight(lx2, lz2);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 8), lampPostMat);
+      post.position.set(lx2, ly2 + 0.75, lz2);
+      post.castShadow = true;
+      attractionsGroup.add(post);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.26), lampHeadMat2);
+      head.position.set(lx2, ly2 + 1.62, lz2);
+      attractionsGroup.add(head);
+      const glow = new THREE.Mesh(
+        new THREE.SphereGeometry(0.21, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffe9a8, transparent: true, opacity: 0.5, depthWrite: false, fog: false }),
+      );
+      glow.position.copy(head.position);
+      attractionsGroup.add(glow);
+    }
+    for (let i = 0; i < 3; i++) {
+      const side = i % 2 === 0 ? -0.18 : 0.18;
+      const sx2 = bx + fwdX * (r + 1.1 + i * 1.05) + rightX * side;
+      const sz2 = bz + fwdZ * (r + 1.1 + i * 1.05) + rightZ * side;
+      const stone = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.48, 0.1, 10),
+        attrMat(0xb8bec9, { roughness: 0.95 }),
+      );
+      stone.position.set(sx2, getIslandGroundHeight(sx2, sz2) + 0.05, sz2);
+      stone.receiveShadow = true;
+      attractionsGroup.add(stone);
+    }
+    const name = (ent.data?.name || "Bloxville").toString().slice(0, 22);
+    const signTex = makeSignTexture(name, "#3a2a1a", "#ffe9a8");
+    const signGrp = new THREE.Group();
+    const sox = bx + fwdX * (r + 0.9) - rightX * r * 0.75;
+    const soz = bz + fwdZ * (r + 0.9) - rightZ * r * 0.75;
+    signGrp.position.set(sox, getIslandGroundHeight(sox, soz), soz);
+    signGrp.rotation.y = yaw;
+    const spost = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 1.5, 7), darkWoodMat);
+    spost.position.y = 0.75;
+    spost.castShadow = true;
+    signGrp.add(spost);
+    const sboard = new THREE.Mesh(
+      new THREE.BoxGeometry(1.7, 0.42, 0.07),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.75 }),
+    );
+    sboard.position.set(0, 1.35, 0.08);
+    sboard.castShadow = true;
+    signGrp.add(sboard);
+    attractionsGroup.add(signGrp);
+  }
+
   function instantiateCreationSpec(spec) {
     const { c, idx } = spec;
     if (creationEntities.has(c.id)) return creationEntities.get(c.id);
@@ -6999,6 +7086,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     ent.setLiveFeedReading(liveFeedsById[c.id] || null, maxAniso);
     creationEntities.set(c.id, ent);
     creationsGroup.add(ent.group);
+    applyBuildingTrim(ent);
     markSceneListsDirty();
     return ent;
   }
