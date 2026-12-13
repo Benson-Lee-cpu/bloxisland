@@ -64,6 +64,26 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       // Royal blue pyramidal spire + gold finial
       { op: "roofPyramid", x0: -5, yBase: 28, z0: -5, x1: 5, z1: 5, color: "roofBlue", trim: "gold" },
       { op: "cone", cx: 0, y0: 32, y1: 37, cz: 0, rBottom: 2.0, rTop: 0.4, color: "gold", emit: 0.4 },
+      // Detail remodel: front dormers on the main gable roof
+      { op: "box", x0: 4, y0: 13, z0: 4, x1: 8, y1: 16, z1: 6, color: "white" },
+      { op: "box", x0: 5, y0: 14, z0: 6, x1: 7, y1: 15, z1: 6, color: "glass", emit: 0.7 },
+      { op: "roofGable", x0: 3, yBase: 16, z0: 3, x1: 9, z1: 7, rise: 2, axis: "z", color: "roofBlue", trim: "white" },
+      { op: "box", x0: -8, y0: 13, z0: 4, x1: -4, y1: 16, z1: 6, color: "white" },
+      { op: "box", x0: -7, y0: 14, z0: 6, x1: -5, y1: 15, z1: 6, color: "glass", emit: 0.7 },
+      { op: "roofGable", x0: -9, yBase: 16, z0: 3, x1: -3, z1: 7, rise: 2, axis: "z", color: "roofBlue", trim: "white" },
+      // Brick chimney on the back slope + cap
+      { op: "box", x0: 8, y0: 15, z0: -4, x1: 10, y1: 20, z1: -2, color: "brickDark" },
+      { op: "box", x0: 7, y0: 20, z0: -5, x1: 11, y1: 21, z1: -1, color: "trim" },
+      // Centre upper window with shutters above the doors
+      { op: "box", x0: -1, y0: 9, z0: 5, x1: 1, y1: 11, z1: 6, color: "glass", emit: 0.6 },
+      { op: "box", x0: -3, y0: 9, z0: 5, x1: -2, y1: 11, z1: 6, color: "roofBlue" },
+      { op: "box", x0: 2, y0: 9, z0: 5, x1: 3, y1: 11, z1: 6, color: "roofBlue" },
+      // Clocktower shaft slit windows (front + back)
+      { op: "box", x0: -1, y0: 16, z0: 3, x1: 1, y1: 19, z1: 4, color: "glass", emit: 0.5 },
+      { op: "box", x0: -1, y0: 16, z0: -4, x1: 1, y1: 19, z1: -3, color: "glass", emit: 0.5 },
+      // Portico lanterns flanking the doors
+      { op: "box", x0: -4, y0: 6, z0: 6, x1: -3, y1: 8, z1: 7, color: "gold", emit: 0.9 },
+      { op: "box", x0: 3, y0: 6, z0: 6, x1: 4, y1: 8, z1: 7, color: "gold", emit: 0.9 },
     ],
     parts: [
       {
