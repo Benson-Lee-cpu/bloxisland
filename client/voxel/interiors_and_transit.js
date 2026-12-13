@@ -1318,6 +1318,55 @@ function buildProceduralRoom(creation) {
     },
   });
 
+  // ── 4b. Detail pass: ceiling beams + pendants, wall art, shelf, clock, plants ──
+  for (const bz of [-16, 0, 16]) {
+    vox.box(-33, 25, bz - 1, 33, 26, bz + 1, pal.rafter);
+  }
+  for (const [px2, pz2] of [[-14, -8], [14, -8], [-14, 8], [14, 8]]) {
+    vox.box(px2, 20, pz2, px2 + 1, 25, pz2 + 1, "iron");
+    vox.box(px2 - 2, 18, pz2 - 2, px2 + 3, 19, pz2 + 3, "brass");
+    vox.box(px2 - 1, 19, pz2 - 1, px2 + 2, 20, pz2 + 2, "brass");
+    fineVox.put(px2, 17, pz2, "#ffd9a0");
+    fineVox.put(px2 + 1, 17, pz2, "#ffd9a0");
+    fineVox.put(px2, 17, pz2 + 1, "#ffd9a0");
+    fineVox.put(px2 + 1, 17, pz2 + 1, "#ffd9a0");
+  }
+  const artCols = [pal.accent, "#e8b64c", pal.accent2];
+  [-16, 0, 16].forEach((cx, i) => {
+    vox.box(cx - 4, 13, -33, cx + 4, 20, -32, pal.rafter);
+    fineVox.box(cx - 3, 14, -32, cx + 3, 19, -32, artCols[i % artCols.length]);
+    fineVox.box(cx - 1, 16, -32, cx + 1, 18, -32, "#f2eee4");
+  });
+  // Floating shelf with book spines on the rear wall
+  vox.box(-22, 16, -33, -8, 17, -30, "woodDark");
+  const bookCols = ["#c0392b", "#2980b9", "#27ae60", "#f39c12", "#8e44ad", "#d35400", "#16a085", "#7d3c98"];
+  for (let i = 0; i < 11; i++) {
+    const bx2 = -21 + i;
+    const bh = 3 + ((i * 7) % 3);
+    fineVox.box(bx2, 17, -32, bx2, 17 + bh, -30, bookCols[i % bookCols.length]);
+  }
+  fineVox.box(-10, 17, -32, -9, 19, -30, "#b5651d");
+  // Wall clock above the entry door (front wall)
+  vox.box(-3, 21, 32, 3, 26, 33, pal.rafter);
+  fineVox.box(-2, 22, 32, 2, 25, 32, "#f2eee4");
+  fineVox.box(0, 23, 32, 0, 25, 32, "#212529");
+  fineVox.box(0, 24, 32, 2, 24, 32, "#212529");
+  fineVox.put(0, 25, 32, "#212529");
+  // Corner potted plants
+  for (const [px3, pz3] of [[-27, -27], [27, -27], [-27, 24], [27, 24]]) {
+    vox.box(px3 - 2, 0, pz3 - 2, px3 + 2, 3, pz3 + 2, "#b5651d");
+    vox.box(px3 - 2, 3, pz3 - 2, px3 + 2, 5, pz3 + 2, "#2f8a3d");
+    vox.box(px3 - 1, 5, pz3 - 1, px3 + 1, 8, pz3 + 1, "#3ba348");
+    vox.box(px3, 8, pz3, px3, 9, pz3, "#4ec257");
+    circleObstacles.push({ x: (px3 + 0.5) * s, z: (pz3 + 0.5) * s, r: 0.42 });
+  }
+  // Centre rug for themes without a built-in inlay
+  if (theme !== "shop_book" && theme !== "cottage_manor") {
+    fineVox.box(-15, 0, -7, 15, 0, 11, pal.accent2);
+    fineVox.box(-13, 0, -5, 13, 0, 9, pal.accent);
+    fineVox.box(-6, 0, -1, 6, 0, 5, pal.floorA);
+  }
+
   // Compile structural shell + fine props into 2 static voxel draw calls
   if (vox.size > 0) {
     const shellMesh = registerMesh(
