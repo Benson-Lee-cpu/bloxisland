@@ -412,6 +412,28 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: -8, y0: 7, z0: 6, x1: 8, y1: 8, z1: 9, color: "orange" },
       // Shopping cart bay on side
       { op: "box", x0: -9, y0: 0, z0: 6, x1: -6, y1: 2, z1: 8, color: "slate" },
+      // Detail remodel: front roof dormers with pyramid caps
+      { op: "box", x0: -10, y0: 13, z0: 4, x1: -7, y1: 16, z1: 7, color: "wall" },
+      { op: "box", x0: -9, y0: 14, z0: 7, x1: -8, y1: 15, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: -11, yBase: 16, z0: 3, x1: -6, z1: 8, color: "teal", trim: "white" },
+      { op: "box", x0: 7, y0: 13, z0: 4, x1: 10, y1: 16, z1: 7, color: "wall" },
+      { op: "box", x0: 8, y0: 14, z0: 7, x1: 9, y1: 15, z1: 7, color: "glass", emit: 0.7 },
+      { op: "roofPyramid", x0: 6, yBase: 16, z0: 3, x1: 11, z1: 8, color: "teal", trim: "white" },
+      // Vent stack on the back roof corner + cap
+      { op: "box", x0: 8, y0: 13, z0: -5, x1: 10, y1: 17, z1: -3, color: "slate" },
+      { op: "box", x0: 7, y0: 17, z0: -6, x1: 11, y1: 18, z1: -2, color: "teal" },
+      // Side windows with teal shutters (both flanks)
+      { op: "box", x0: 10, y0: 4, z0: 0, x1: 11, y1: 7, z1: 3, color: "warmGlass", emit: 0.8 },
+      { op: "box", x0: -11, y0: 4, z0: 0, x1: -10, y1: 7, z1: 3, color: "warmGlass", emit: 0.8 },
+      { op: "box", x0: 10, y0: 4, z0: -1, x1: 11, y1: 7, z1: 0, color: "teal" },
+      { op: "box", x0: 10, y0: 4, z0: 3, x1: 11, y1: 7, z1: 4, color: "teal" },
+      { op: "box", x0: -11, y0: 4, z0: -1, x1: -10, y1: 7, z1: 0, color: "teal" },
+      { op: "box", x0: -11, y0: 4, z0: 3, x1: -10, y1: 7, z1: 4, color: "teal" },
+      // Entrance canopy edge lights
+      { op: "box", x0: -7, y0: 6, z0: 8, x1: -6, y1: 7, z1: 9, color: "yellow", emit: 1.1, mirrorX: true },
+      { op: "box", x0: -1, y0: 6, z0: 8, x1: 1, y1: 7, z1: 9, color: "yellow", emit: 1.1 },
+      // Fascia corner caps
+      { op: "box", x0: -11, y0: 13, z0: 6, x1: -10, y1: 14, z1: 7, color: "yellow", emit: 0.4, mirrorX: true },
     ],
     parts: [
       {
