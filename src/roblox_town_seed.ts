@@ -772,6 +772,39 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 9, y0: 0, z0: -3, x1: 11, y1: 2, z1: 4, color: "poolWater", emit: 0.55 },
       // Tidy modern shrubs
       { op: "box", x0: -10, y0: 0, z0: 6, x1: -6, y1: 2, z1: 8, color: "leaf" },
+      // Detail remodel: roof terrace planters on the slab back corners
+      { op: "box", x0: -6, y0: 17, z0: -6, x1: -3, y1: 19, z1: -3, color: "leaf" },
+      { op: "box", x0: 7, y0: 17, z0: -6, x1: 10, y1: 19, z1: -3, color: "leaf" },
+      // Roof vent stack + cap (back-right)
+      { op: "box", x0: 8, y0: 17, z0: 4, x1: 10, y1: 20, z1: 6, color: "charcoal" },
+      { op: "box", x0: 7, y0: 20, z0: 3, x1: 11, y1: 21, z1: 7, color: "white" },
+      // Door canopy with charcoal fascia + warm edge lights + sign band
+      { op: "box", x0: -5, y0: 6, z0: 6, x1: 1, y1: 7, z1: 9, color: "wood" },
+      { op: "box", x0: -5, y0: 5, z0: 8, x1: 1, y1: 6, z1: 9, color: "charcoal" },
+      { op: "box", x0: -5, y0: 5, z0: 9, x1: -4, y1: 6, z1: 10, color: "warmGlow", emit: 1.0 },
+      { op: "box", x0: 0, y0: 5, z0: 9, x1: 1, y1: 6, z1: 10, color: "warmGlow", emit: 1.0 },
+      { op: "box", x0: -4, y0: 7, z0: 6, x1: 0, y1: 8, z1: 7, color: "charcoal" },
+      // Glass-wall mullions (upper + ground floor)
+      { op: "box", x0: -1, y0: 9, z0: 7, x1: 0, y1: 15, z1: 8, color: "charcoal" },
+      { op: "box", x0: 3, y0: 9, z0: 7, x1: 4, y1: 15, z1: 8, color: "charcoal" },
+      { op: "box", x0: 3, y0: 1, z0: 6, x1: 4, y1: 7, z1: 7, color: "charcoal" },
+      { op: "box", x0: -7, y0: 1, z0: 6, x1: -6, y1: 7, z1: 7, color: "charcoal" },
+      // Terrace railing on top of the left-wing glass block
+      { op: "box", x0: -10, y0: 10, z0: 5, x1: -6, y1: 11, z1: 6, color: "charcoal" },
+      { op: "box", x0: -10, y0: 11, z0: 5, x1: -6, y1: 12, z1: 6, color: "white" },
+      // Pool coping strips (front/back edges)
+      { op: "box", x0: 8, y0: 2, z0: -4, x1: 12, y1: 3, z1: -3, color: "charcoal" },
+      { op: "box", x0: 8, y0: 2, z0: 4, x1: 12, y1: 3, z1: 5, color: "charcoal" },
+      // Upper side window (right flank)
+      { op: "box", x0: 10, y0: 10, z0: -1, x1: 11, y1: 14, z1: 3, color: "warmGlow", emit: 0.9 },
+      // Roof slab fascia corner caps
+      { op: "box", x0: -7, y0: 16, z0: 7, x1: -6, y1: 17, z1: 8, color: "wood", emit: 0.4 },
+      { op: "box", x0: 10, y0: 16, z0: 7, x1: 11, y1: 17, z1: 8, color: "wood", emit: 0.4 },
+      // Door planters (charcoal bases + leaf tops)
+      { op: "box", x0: -5, y0: 0, z0: 6, x1: -4, y1: 2, z1: 8, color: "charcoal" },
+      { op: "box", x0: -5, y0: 2, z0: 6, x1: -4, y1: 3, z1: 8, color: "leaf" },
+      { op: "box", x0: 0, y0: 0, z0: 6, x1: 1, y1: 2, z1: 8, color: "charcoal" },
+      { op: "box", x0: 0, y0: 2, z0: 6, x1: 1, y1: 3, z1: 8, color: "leaf" },
     ],
     parts: [],
   });
@@ -864,6 +897,35 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 2, y0: 0, z0: 4, x1: 5, y1: 6, z1: 5, color: "wood" },
       { op: "box", x0: 5, y0: 3, z0: 4, x1: 7, y1: 6, z1: 5, color: "warmGlass", emit: 0.9 },
       { op: "box", x0: -5, y0: 10, z0: 5, x1: -2, y1: 12, z1: 6, color: "warmGlass", emit: 0.8 },
+      // Detail remodel: front-slope dormers flanking the centre slope window
+      { op: "box", x0: -8, y0: 9, z0: 3, x1: -5, y1: 13, z1: 6, color: "mint" },
+      { op: "box", x0: -7, y0: 10, z0: 6, x1: -6, y1: 12, z1: 6, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: -9, yBase: 13, z0: 2, x1: -4, z1: 7, color: "roof", trim: "white" },
+      { op: "box", x0: 3, y0: 9, z0: 3, x1: 6, y1: 13, z1: 6, color: "mint" },
+      { op: "box", x0: 4, y0: 10, z0: 6, x1: 5, y1: 12, z1: 6, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: 2, yBase: 13, z0: 2, x1: 7, z1: 7, color: "roof", trim: "white" },
+      // Back-slope chimney + cap
+      { op: "box", x0: 5, y0: 10, z0: -5, x1: 7, y1: 16, z1: -2, color: "mintDark" },
+      { op: "box", x0: 4, y0: 16, z0: -6, x1: 8, y1: 17, z1: -1, color: "white" },
+      // Garage door slats
+      { op: "box", x0: -6, y0: 1, z0: 5, x1: -1, y1: 2, z1: 6, color: "white" },
+      { op: "box", x0: -6, y0: 3, z0: 5, x1: -1, y1: 4, z1: 6, color: "white" },
+      // Porch canopy with warm lights + sign band over the wood door
+      { op: "box", x0: 1, y0: 6, z0: 5, x1: 6, y1: 7, z1: 8, color: "white" },
+      { op: "box", x0: 2, y0: 5, z0: 7, x1: 3, y1: 6, z1: 8, color: "warmGlass", emit: 1.0 },
+      { op: "box", x0: 4, y0: 5, z0: 7, x1: 5, y1: 6, z1: 8, color: "warmGlass", emit: 1.0 },
+      { op: "box", x0: 2, y0: 7, z0: 5, x1: 5, y1: 8, z1: 6, color: "mintDark" },
+      // Window shutters flanking the front window
+      { op: "box", x0: 4, y0: 3, z0: 5, x1: 5, y1: 6, z1: 6, color: "mintDark" },
+      { op: "box", x0: 7, y0: 3, z0: 5, x1: 8, y1: 6, z1: 6, color: "mintDark" },
+      // Side windows with white frames (both flanks)
+      { op: "box", x0: -9, y0: 2, z0: -2, x1: -8, y1: 7, z1: 3, color: "white" },
+      { op: "box", x0: -10, y0: 3, z0: -1, x1: -9, y1: 6, z1: 2, color: "warmGlass", emit: 0.9 },
+      { op: "box", x0: 8, y0: 2, z0: -2, x1: 9, y1: 7, z1: 3, color: "white" },
+      { op: "box", x0: 9, y0: 3, z0: -1, x1: 10, y1: 6, z1: 2, color: "warmGlass", emit: 0.9 },
+      // Eave corner caps
+      { op: "box", x0: -9, y0: 9, z0: 5, x1: -8, y1: 10, z1: 6, color: "white" },
+      { op: "box", x0: 8, y0: 9, z0: 5, x1: 9, y1: 10, z1: 6, color: "white" },
     ],
     parts: [],
   });
