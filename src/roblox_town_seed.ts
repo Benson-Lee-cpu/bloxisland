@@ -304,6 +304,27 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       { op: "box", x0: 4, y0: 3, z0: 5, x1: 9, y1: 7, z1: 6, color: "warmGlass", emit: 1.25, mirrorX: true },
       // Rooftop sign pedestal
       { op: "cylinder", axis: "y", cx: 0, y0: 13, y1: 16, cz: 1, radius: 1.4, color: "chrome" },
+      // Detail remodel: front roof dormers flanking the pizza-sign pedestal
+      { op: "box", x0: -9, y0: 13, z0: 3, x1: -6, y1: 16, z1: 7, color: "cream" },
+      { op: "box", x0: -8, y0: 14, z0: 7, x1: -7, y1: 15, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: -10, yBase: 16, z0: 2, x1: -5, z1: 8, color: "red", trim: "white" },
+      { op: "box", x0: 6, y0: 13, z0: 3, x1: 9, y1: 16, z1: 7, color: "cream" },
+      { op: "box", x0: 7, y0: 14, z0: 7, x1: 8, y1: 15, z1: 7, color: "warmGlass", emit: 0.9 },
+      { op: "roofPyramid", x0: 5, yBase: 16, z0: 2, x1: 10, z1: 8, color: "red", trim: "white" },
+      // Back-right chimney + cap
+      { op: "box", x0: 8, y0: 13, z0: -5, x1: 10, y1: 17, z1: -3, color: "redDark" },
+      { op: "box", x0: 7, y0: 17, z0: -6, x1: 11, y1: 18, z1: -2, color: "white" },
+      // Sign band + neon stripe above the striped awning
+      { op: "box", x0: -5, y0: 8, z0: 6, x1: 5, y1: 9, z1: 7, color: "redDark" },
+      { op: "box", x0: -5, y0: 9, z0: 6, x1: 5, y1: 10, z1: 7, color: "neonYellow", emit: 0.6 },
+      // Booth shutters flanking the panoramic windows
+      { op: "box", x0: 3, y0: 3, z0: 6, x1: 4, y1: 7, z1: 7, color: "checkerBlack", mirrorX: true },
+      { op: "box", x0: 9, y0: 3, z0: 6, x1: 10, y1: 7, z1: 7, color: "checkerBlack", mirrorX: true },
+      // Awning front-edge neon lights
+      { op: "box", x0: -8, y0: 7, z0: 10, x1: -6, y1: 8, z1: 11, color: "neonCyan", emit: 1.0, mirrorX: true },
+      { op: "box", x0: -1, y0: 7, z0: 10, x1: 1, y1: 8, z1: 11, color: "neonCyan", emit: 1.0 },
+      // Roof corner caps
+      { op: "box", x0: -11, y0: 13, z0: 6, x1: -10, y1: 14, z1: 7, color: "cheese", emit: 0.5, mirrorX: true },
     ],
     parts: [
       {
@@ -613,6 +634,28 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       // Giant rooftop voxel joystick + buttons
       { op: "box", x0: -5, y0: 13, z0: -2, x1: 5, y1: 15, z1: 4, color: "indigo" },
       { op: "box", x0: 2, y0: 15, z0: 0, x1: 4, y1: 16, z1: 2, color: "neonPink", emit: 1.2 },
+      // Detail remodel: front corner dormers with pyramid caps + glowing windows
+      { op: "box", x0: -9, y0: 13, z0: 3, x1: -6, y1: 16, z1: 7, color: "indigo" },
+      { op: "box", x0: -8, y0: 14, z0: 7, x1: -7, y1: 15, z1: 7, color: "glass", emit: 0.9 },
+      { op: "roofPyramid", x0: -10, yBase: 16, z0: 2, x1: -5, z1: 8, color: "neonPink", trim: "neonCyan" },
+      { op: "box", x0: 6, y0: 13, z0: 3, x1: 9, y1: 16, z1: 7, color: "indigo" },
+      { op: "box", x0: 7, y0: 14, z0: 7, x1: 8, y1: 15, z1: 7, color: "glass", emit: 0.9 },
+      { op: "roofPyramid", x0: 5, yBase: 16, z0: 2, x1: 10, z1: 8, color: "neonPink", trim: "neonCyan" },
+      // Back-right vent stack + cap
+      { op: "box", x0: 6, y0: 13, z0: -5, x1: 8, y1: 17, z1: -3, color: "navy" },
+      { op: "box", x0: 5, y0: 17, z0: -6, x1: 9, y1: 18, z1: -2, color: "neonCyan", emit: 0.8 },
+      // Sign band + gold stripe above the glass doors
+      { op: "box", x0: -4, y0: 7, z0: 6, x1: 4, y1: 8, z1: 7, color: "neonPink", emit: 1.0 },
+      { op: "box", x0: -4, y0: 6, z0: 6, x1: 4, y1: 7, z1: 7, color: "neonYellow", emit: 0.9 },
+      // Side windows with neon shutters (both flanks)
+      { op: "box", x0: 8, y0: 4, z0: 0, x1: 9, y1: 7, z1: 3, color: "glass", emit: 0.9 },
+      { op: "box", x0: -9, y0: 4, z0: 0, x1: -8, y1: 7, z1: 3, color: "glass", emit: 0.9 },
+      { op: "box", x0: 8, y0: 4, z0: -1, x1: 9, y1: 7, z1: 0, color: "neonCyan", emit: 0.7 },
+      { op: "box", x0: 8, y0: 4, z0: 3, x1: 9, y1: 7, z1: 4, color: "neonCyan", emit: 0.7 },
+      { op: "box", x0: -9, y0: 4, z0: -1, x1: -8, y1: 7, z1: 0, color: "neonCyan", emit: 0.7 },
+      { op: "box", x0: -9, y0: 4, z0: 3, x1: -8, y1: 7, z1: 4, color: "neonCyan", emit: 0.7 },
+      // Fascia corner caps
+      { op: "box", x0: -9, y0: 13, z0: 6, x1: -8, y1: 14, z1: 7, color: "neonYellow", emit: 0.8, mirrorX: true },
     ],
     parts: [
       {
