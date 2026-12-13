@@ -447,6 +447,30 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
       conveyor: opts.conveyor || null,
       blinking: opts.blinking || null,
     };
+    // Moving-platform detail: glowing top edge trim + under-glow strip
+    if (opts.moving && !opts.customMesh) {
+      const trimMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: hex, emissiveIntensity: 0.35, roughness: 0.4 }),
+      );
+      const trimGeoX = trackGeo(new THREE.BoxGeometry(w, 0.07, 0.14));
+      for (const s of [-1, 1]) {
+        const tr = new THREE.Mesh(trimGeoX, trimMat);
+        tr.position.set(0, h * 0.5 + 0.035, s * (d * 0.5 - 0.07));
+        mesh.add(tr);
+      }
+      const trimGeoZ = trackGeo(new THREE.BoxGeometry(0.14, 0.07, d));
+      for (const s of [-1, 1]) {
+        const tr = new THREE.Mesh(trimGeoZ, trimMat);
+        tr.position.set(s * (w * 0.5 - 0.07), h * 0.5 + 0.035, 0);
+        mesh.add(tr);
+      }
+      const glowMat = trackMat(
+        new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.55, roughness: 0.5 }),
+      );
+      const glow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w * 0.82, 0.07, d * 0.82)), glowMat);
+      glow.position.y = -h * 0.5 - 0.05;
+      mesh.add(glow);
+    }
     platforms.push(rec);
     return rec;
   }
@@ -631,6 +655,27 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
 
   // Long bright cyan Roblox studded bridge
   addPlatform(11.0, 2.95, 91.8, 16.6, 0.7, 3.6, "#1eb6ff");
+  // Bridge side rails (visual only, no collision change)
+  {
+    const railMat2 = trackMat(
+      new THREE.MeshStandardMaterial({ color: "#eaf6ff", emissive: "#bfe6ff", emissiveIntensity: 0.25, roughness: 0.35 }),
+    );
+    const railGeoLong = trackGeo(new THREE.BoxGeometry(16.6, 0.16, 0.16));
+    for (const s of [-1, 1]) {
+      const rail = new THREE.Mesh(railGeoLong, railMat2);
+      rail.position.set(11.0, 2.95 + 0.35 + 0.55, 91.8 + s * 1.72);
+      rail.castShadow = true;
+      root.add(rail);
+    }
+    const postGeo2 = trackGeo(new THREE.CylinderGeometry(0.07, 0.09, 0.62, 8));
+    for (let px2 = 3.4; px2 <= 18.7; px2 += 2.8) {
+      for (const s of [-1, 1]) {
+        const post = new THREE.Mesh(postGeo2, railMat2);
+        post.position.set(px2, 2.95 + 0.35 + 0.28, 91.8 + s * 1.72);
+        root.add(post);
+      }
+    }
+  }
 
   // 4 Glowing Neon Red Lava Kill-Bricks across the bridge (jump over them!)
   const lavaBarMat = trackMat(

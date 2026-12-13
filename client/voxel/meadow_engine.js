@@ -4994,6 +4994,61 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     base.add(motorBox);
   }
 
+  // Wayfinding signposts with canvas-texture boards at key forks
+  const makeSignTexture = (text, bg = "#2b2118", fg = "#ffe9a8") => {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 128;
+    const g = c.getContext("2d");
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 512, 128);
+    g.strokeStyle = fg;
+    g.lineWidth = 6;
+    g.strokeRect(9, 9, 494, 110);
+    g.fillStyle = fg;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    let fontPx = 54;
+    g.font = `bold ${fontPx}px sans-serif`;
+    while (g.measureText(text).width > 460 && fontPx > 20) {
+      fontPx -= 4;
+      g.font = `bold ${fontPx}px sans-serif`;
+    }
+    g.fillText(text, 256, 68);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  };
+  const makeWaySign = (x, z, yaw, lines) => {
+    const gy = getIslandGroundHeight(x, z);
+    const grp = new THREE.Group();
+    grp.position.set(x, gy, z);
+    grp.rotation.y = yaw;
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 2.9, 8), darkWoodMat);
+    post.position.y = 1.45;
+    post.castShadow = true;
+    grp.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), attrMat(0xffd23f, { metalness: 0.4, roughness: 0.4 }));
+    cap.position.y = 2.98;
+    grp.add(cap);
+    lines.forEach((line, i) => {
+      const tex = makeSignTexture(line);
+      const board = new THREE.Mesh(
+        new THREE.BoxGeometry(2.1, 0.46, 0.07),
+        new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 }),
+      );
+      board.position.set(0, 2.45 - i * 0.56, 0.12);
+      board.castShadow = true;
+      grp.add(board);
+    });
+    attractionsGroup.add(grp);
+  };
+  makeWaySign(3, -4, 0.35, ["VICE BLOX BEACH >", "MEGA OBBY >", "< SKATE PARK"]);
+  makeWaySign(62, 36, -0.9, ["FISHING PIER >", "LIGHTHOUSE >", "< PLAZA"]);
+  makeWaySign(0, -50, 0.15, ["TRAMPOLINES >", "< PLAZA", "OBBY >"]);
+  makeWaySign(-14, 14, 2.4, ["CAMPFIRE >", "PIZZA DINER >", "< PLAZA"]);
+
   const stepAttractions3 = (dt, t) => {
     windmillBlades.rotation.z -= dt * 0.75;
     ferrisAngle = (ferrisAngle + dt * 0.14) % (Math.PI * 2);
