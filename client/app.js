@@ -4,6 +4,12 @@ import { createMultiplayerClient } from "./multiplayer_client.js";
 
 const urlParams = new URLSearchParams(location.search);
 const isOgCapture = urlParams.get("og") === "1";
+const isStaticHost =
+  urlParams.get("static") === "1" ||
+  (typeof location !== "undefined" && /\.github\.io$/i.test(location.hostname));
+if (isStaticHost) {
+  window.__bloxStaticMode = true;
+}
 if (isOgCapture) {
   document.body.dataset.ogCapture = "1";
 }
@@ -422,7 +428,7 @@ function triggerCameraButtonClickFX(mode) {
 const lastIncidentSentByVehicle = new Map();
 
 async function reportTrafficIncidentToObserver(incident) {
-  if (isOgCapture || !incident || typeof incident.vehicleId !== "string") return;
+  if (isOgCapture || window.__bloxStaticMode || !incident || typeof incident.vehicleId !== "string") return;
   const nowMs = Date.now();
   const prevMs = lastIncidentSentByVehicle.get(incident.vehicleId) || 0;
   if (nowMs - prevMs < 25_000) return;
@@ -1624,6 +1630,11 @@ sculptBtn.addEventListener("click", async () => {
     return;
   }
 
+  if (window.__bloxStaticMode) {
+    showFormError("GitHub Pages 靜態版支援全鎮探索、開車、換裝與 5 大遊戲；AI 蓋建築需連接本機或 Render 後端伺服器。");
+    return;
+  }
+
   engine.setPreviewPrompt(prompt);
   const spotX = chosenSpot?.x ?? null;
   const spotZ = chosenSpot?.z ?? null;
@@ -1704,6 +1715,7 @@ promptInput.addEventListener("keydown", (e) => {
 });
 
 async function refreshLiveFeeds() {
+  if (window.__bloxStaticMode) return;
   try {
     const res = await fetch("/api/feeds");
     if (!res.ok) return;
@@ -1717,7 +1729,7 @@ async function refreshLiveFeeds() {
 }
 
 async function refreshDailyEligibility() {
-  if (isOgCapture || uiState === "building" || uiState === "ready") return;
+  if (isOgCapture || window.__bloxStaticMode || uiState === "building" || uiState === "ready") return;
   try {
     const res = await fetch("/api/world", {
       headers: buildVisitorHeaders(),
@@ -2311,7 +2323,7 @@ seasonBtn?.addEventListener("click", () => {
   showToast(meta.toast, 2800);
 });
 
-if (!isOgCapture) {
+if (!isOgCapture && !isStaticHost) {
   mpClient = createMultiplayerClient({
     multiplayerEnabled: !isOgCapture,
     getLocalPose: () => engine?.getLocalMultiplayerPose?.(),
@@ -2361,13 +2373,48 @@ if (!isOgCapture) {
 
 window.__geminIslandMp = mpClient;
 
+async function loadStaticWorldSnapshot() {
+  const staticRes = await fetch("./static-world.json");
+  if (!staticRes.ok) {
+    throw new Error(`static-world.json HTTP ${staticRes.status}`);
+  }
+  window.__bloxStaticMode = true;
+  if (mpClient?.dispose) {
+    try {
+      mpClient.dispose();
+    } catch {
+      // ignore
+    }
+    mpClient = null;
+    window.__geminIslandMp = null;
+  }
+  updateOnlinePill(1);
+  return await staticRes.json();
+}
+
 async function initWorld() {
   try {
-    const res = await fetch("/api/world", {
-      headers: buildVisitorHeaders(),
-    });
-    if (res.ok) {
-      worldData = await res.json();
+    let loaded = null;
+    if (isStaticHost || window.__bloxStaticMode) {
+      loaded = await loadStaticWorldSnapshot();
+    } else {
+      try {
+        const res = await fetch("/api/world", {
+          headers: buildVisitorHeaders(),
+        });
+        const ct = res.headers.get("content-type") || "";
+        if (res.ok && ct.includes("application/json")) {
+          loaded = await res.json();
+        } else {
+          loaded = await loadStaticWorldSnapshot();
+        }
+      } catch {
+        loaded = await loadStaticWorldSnapshot();
+      }
+    }
+
+    if (loaded) {
+      worldData = loaded;
       if (worldData?.visitorToken) storeVisitorToken(worldData.visitorToken);
       myCreationId = worldData.myCreationId || myCreationId || null;
       engine.applyWorldSnapshot(worldData);
@@ -2387,10 +2434,12 @@ async function initWorld() {
     console.error("Failed to fetch initial world:", err);
   }
 
-  refreshLiveFeeds();
-  if (!isOgCapture) {
-    setInterval(refreshLiveFeeds, 90_000);
-    setInterval(refreshDailyEligibility, 10 * 60_000);
+  if (!window.__bloxStaticMode) {
+    refreshLiveFeeds();
+    if (!isOgCapture) {
+      setInterval(refreshLiveFeeds, 90_000);
+      setInterval(refreshDailyEligibility, 10 * 60_000);
+    }
   }
 }
 

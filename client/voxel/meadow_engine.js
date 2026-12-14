@@ -4266,9 +4266,33 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
   let missionProgress = 0;
   let missionAnnounced = false;
   let missionComplete = false;
+  const readLocalStreak = () => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const raw = JSON.parse(localStorage.getItem("bloxisland_daily_streak_v1") || "null") || {};
+      return {
+        streak: typeof raw.streak === "number" ? raw.streak : 0,
+        claimedToday: raw.lastDay === today,
+        lastDay: raw.lastDay || "",
+        today,
+      };
+    } catch {
+      return { streak: 0, claimedToday: false, lastDay: "", today: "" };
+    }
+  };
   const syncDailyStreak = async () => {
+    if (window.__bloxStaticMode) {
+      const local = readLocalStreak();
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl) {
+        hudEl.dataset.dailyStreak = String(local.streak);
+        hudEl.dataset.streakClaimedToday = local.claimedToday ? "1" : "0";
+      }
+      return local;
+    }
     try {
       const res = await fetch("/api/daily-streak", { credentials: "same-origin" });
+      if (!res.ok) return null;
       const data = await res.json();
       const hudEl = document.getElementById("obby-hud");
       if (hudEl && typeof data?.streak === "number") {
@@ -4281,6 +4305,28 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     }
   };
   const claimDailyStreak = async () => {
+    if (window.__bloxStaticMode) {
+      const local = readLocalStreak();
+      if (!local.claimedToday) {
+        const yest = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+        local.streak = local.lastDay === yest ? local.streak + 1 : 1;
+        local.claimedToday = true;
+        try {
+          localStorage.setItem(
+            "bloxisland_daily_streak_v1",
+            JSON.stringify({ streak: local.streak, lastDay: local.today }),
+          );
+        } catch {
+          // ignore
+        }
+      }
+      const hudEl = document.getElementById("obby-hud");
+      if (hudEl) {
+        hudEl.dataset.dailyStreak = String(local.streak);
+        hudEl.dataset.streakClaimedToday = "1";
+      }
+      return local;
+    }
     try {
       const res = await fetch("/api/daily-streak", {
         method: "POST",
@@ -4288,6 +4334,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         headers: { "content-type": "application/json", "x-meadow-client": "1" },
         body: "{}",
       });
+      if (!res.ok) return null;
       const data = await res.json();
       const hudEl = document.getElementById("obby-hud");
       if (hudEl && typeof data?.streak === "number") {
