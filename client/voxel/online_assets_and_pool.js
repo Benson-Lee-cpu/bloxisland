@@ -829,7 +829,7 @@ export function createOnlineAssetsAndPoolSystem(scene, options = {}) {
       const inWater = Math.abs(lx) < POOL_WATER_W * 0.5 - 0.3 && Math.abs(lz) < POOL_WATER_D * 0.5 - 0.3 && playerInfo.feetY < 0.65;
       if (inWater && !wasInPool) {
         audio?.playSplash?.();
-        callbacks.onPhysicsEvent?.("Splash! Enjoying the Bloxville Resort Pool!");
+        callbacks.onPhysicsEvent?.("Splash! Enjoying the Bloxisland Resort Pool!");
       }
       wasInPool = inWater;
     }

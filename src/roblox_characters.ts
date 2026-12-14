@@ -2,7 +2,7 @@ import type { WorldCreation } from "./types";
 import { normalizeAndGroundBlueprint } from "./voxel_dsl";
 
 /**
- * Curated Roblox Brainrot & Popular Roblox Game Characters for Bloxville.
+ * Curated Roblox Brainrot & Popular Roblox Game Characters for Bloxisland.
  * Each character is a full animated 3D voxel creation with articulated parts,
  * hoverable nameplate, and live movement (wandering, twirling, or flying overhead).
  */
@@ -10,7 +10,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
   // 1. Tralalero Tralala (Brainrot Icon: Blue Shark in Blue & White Sneakers)
   const tralaleroBp = normalizeAndGroundBlueprint({
     name: "Tralalero Tralala",
-    description: "Iconic blue Roblox brainrot shark striding across Bloxville in fresh blue-and-white sneakers!",
+    description: "Iconic blue Roblox brainrot shark striding across Bloxisland in fresh blue-and-white sneakers!",
     category: "creature",
     scaleClass: "small",
     palette: {
@@ -169,7 +169,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
   // 3. Bombardiro Crocodilo (Brainrot Icon: Flying Crocodile Twin-Prop Plane)
   const bombardiroBp = normalizeAndGroundBlueprint({
     name: "Bombardiro Crocodilo",
-    description: "Legendary voxel crocodile airplane cruising high above Bloxville with spinning twin propellers!",
+    description: "Legendary voxel crocodile airplane cruising high above Bloxisland with spinning twin propellers!",
     category: "aircraft",
     scaleClass: "medium",
     palette: {
@@ -624,7 +624,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
   // 10. Cameraman (Popular Roblox Tower Defense & Brainrot Icon)
   const cameramanBp = normalizeAndGroundBlueprint({
     name: "Cameraman (Tower Defense)",
-    description: "Sharp-suited Cameraman hero with a glowing blue cinema lens patrolling Bloxville Civic Square!",
+    description: "Sharp-suited Cameraman hero with a glowing blue cinema lens patrolling Bloxisland Civic Square!",
     category: "creature",
     scaleClass: "small",
     palette: {
@@ -1137,7 +1137,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
           [6, -14],
           [18, 4],
         ],
-        statusLine: "Tung Tung Tung Sahur patrolling Downtown Bloxville!",
+        statusLine: "Tung Tung Tung Sahur patrolling Downtown Bloxisland!",
       },
       integratedLevel: 2,
       createdAt: now - 190_000,
@@ -1160,7 +1160,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
         radius: 38,
         altitude: 22,
         speed: 0.34,
-        statusLine: "Bombardiro Crocodilo buzzing the skies above Bloxville!",
+        statusLine: "Bombardiro Crocodilo buzzing the skies above Bloxisland!",
       },
       integratedLevel: 2,
       createdAt: now - 185_000,
@@ -1247,7 +1247,7 @@ export function buildRobloxCharacterCreations(now: number): WorldCreation[] {
           [-6, 16],
           [-18, 11],
         ],
-        statusLine: "Chimpanzini Bananini hopping around Bloxville Park Pond!",
+        statusLine: "Chimpanzini Bananini hopping around Bloxisland Park Pond!",
       },
       integratedLevel: 2,
       createdAt: now - 170_000,

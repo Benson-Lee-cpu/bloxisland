@@ -3,7 +3,7 @@
 
 import * as THREE from "three";
 
-export const AVATAR_STORAGE_KEY = "bloxville_roblox_avatar_v2";
+export const AVATAR_STORAGE_KEY = "bloxisland_roblox_avatar_v2";
 
 export const DEFAULT_BACON_APPEARANCE = Object.freeze({
   name: "Bacon Hair",

@@ -10,7 +10,7 @@ import { normalizeAndGroundBlueprint } from "./voxel_dsl";
 import { buildRobloxCharacterCreations } from "./roblox_characters";
 
 /**
- * Curated Roblox-style town ("Bloxville") inspired by Brookhaven RP, Welcome to Bloxburg,
+ * Curated Roblox-style town ("Bloxisland") inspired by Brookhaven RP, Welcome to Bloxburg,
  * and classic studded Roblox towns: structured downtown grid with concrete sidewalks,
  * civic services (Police, Hospital, Fire Station, Town Hall, High School), commercial hubs
  * (Bloxburg Pizza Diner, BloxMart 24/7, BloxBank, BloxArcade), residential suburbs
@@ -20,10 +20,10 @@ import { buildRobloxCharacterCreations } from "./roblox_characters";
 export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId"> {
   const now = Date.now();
 
-  // 1. Bloxville Town Hall & Clocktower (North Civic Center)
+  // 1. Bloxisland Town Hall & Clocktower (North Civic Center)
   const townHallBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Town Hall",
-    description: "Civic center and town clocktower overlooking Bloxville Spawn Plaza.",
+    name: "Bloxisland Town Hall",
+    description: "Civic center and town clocktower overlooking Bloxisland Spawn Plaza.",
     category: "building",
     scaleClass: "large",
     palette: {
@@ -107,9 +107,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // 2. Bloxville Police Station (Iconic Brookhaven-style blue/white station + spinning roof siren)
+  // 2. Bloxisland Police Station (Iconic Brookhaven-style blue/white station + spinning roof siren)
   const policeBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Police Station",
+    name: "Bloxisland Police Station",
     description: "Town police headquarters with dispatch hall, patrol garage, and roof beacon.",
     category: "building",
     scaleClass: "large",
@@ -186,9 +186,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // 3. Bloxville Hospital (Brookhaven modern white & red-cross medical center + helipad)
+  // 3. Bloxisland Hospital (Brookhaven modern white & red-cross medical center + helipad)
   const hospitalBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Hospital",
+    name: "Bloxisland Hospital",
     description: "Modern town medical center with emergency canopy, bright wards, and rooftop helipad.",
     category: "building",
     scaleClass: "large",
@@ -344,9 +344,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // 5. Bloxville Fire Station (Red brick firehouse with twin roll-up bays & bell tower)
+  // 5. Bloxisland Fire Station (Red brick firehouse with twin roll-up bays & bell tower)
   const fireStationBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Fire Station",
+    name: "Bloxisland Fire Station",
     description: "Brick firehouse with twin engine bays, brass bell tower, and emergency siren.",
     category: "building",
     scaleClass: "large",
@@ -547,9 +547,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // 8. Bloxville High School
+  // 8. Bloxisland High School
   const schoolBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville High School",
+    name: "Bloxisland High School",
     description: "Town schoolhouse with bright brick classrooms, blue entryway, and rooftop clock.",
     category: "building",
     scaleClass: "large",
@@ -932,8 +932,8 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
 
   // 14. Classic Roblox Spawn Plaza & Fountain (Center of Town at 0,0!)
   const spawnPlazaBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Spawn Plaza",
-    description: "Iconic town spawn pad and tiered fountain in the heart of Bloxville Square.",
+    name: "Bloxisland Spawn Plaza",
+    description: "Iconic town spawn pad and tiered fountain in the heart of Bloxisland Square.",
     category: "prop",
     scaleClass: "medium",
     palette: {
@@ -1053,9 +1053,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     parts: [],
   });
 
-  // 17. Bloxville Skate Halfpipe (North Park)
+  // 17. Bloxisland Skate Halfpipe (North Park)
   const skateParkBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Skate Park",
+    name: "Bloxisland Skate Park",
     description: "Open-air town skate halfpipe with bright graffiti accents and chrome coping rails.",
     category: "building",
     scaleClass: "medium",
@@ -1083,9 +1083,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
 
   // ─── VEHICLES DRIVING THE TOWN GRID ─────────────────────────────────────────
 
-  // V1. Bloxville School Bus
+  // V1. Bloxisland School Bus
   const busBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville School Bus",
+    name: "Bloxisland School Bus",
     description: "Classic yellow Roblox town school bus circling Downtown Square.",
     category: "vehicle",
     scaleClass: "medium",
@@ -1148,10 +1148,10 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // V2. Bloxville Police Cruiser
+  // V2. Bloxisland Police Cruiser
   const policeCarBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Police Cruiser",
-    description: "Black-and-white patrol cruiser keeping Bloxville Avenue safe with glowing sirens.",
+    name: "Bloxisland Police Cruiser",
+    description: "Black-and-white patrol cruiser keeping Bloxisland Avenue safe with glowing sirens.",
     category: "vehicle",
     scaleClass: "small",
     palette: {
@@ -1222,7 +1222,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
   // V3. Bloxburg Pizza Delivery Van
   const pizzaVanBlueprint = normalizeAndGroundBlueprint({
     name: "Bloxburg Pizza Van",
-    description: "Hot-and-fresh pizza delivery van cruising the Bloxville suburb loop.",
+    description: "Hot-and-fresh pizza delivery van cruising the Bloxisland suburb loop.",
     category: "vehicle",
     scaleClass: "small",
     palette: {
@@ -1282,9 +1282,9 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     ],
   });
 
-  // V4. Bloxville Fire Engine
+  // V4. Bloxisland Fire Engine
   const fireTruckBlueprint = normalizeAndGroundBlueprint({
-    name: "Bloxville Fire Engine",
+    name: "Bloxisland Fire Engine",
     description: "Bright red fire truck with chrome roof ladder and flashing emergency lights.",
     category: "vehicle",
     scaleClass: "medium",
@@ -1385,7 +1385,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
   // Town Mascot Pets (Bloxy Dog & Pond Duck)
   const puppyBlueprint = normalizeAndGroundBlueprint({
     name: "Bloxy the Town Pup",
-    description: "Friendly blocky golden retriever trotting around Bloxville Spawn Square.",
+    description: "Friendly blocky golden retriever trotting around Bloxisland Spawn Square.",
     category: "creature",
     scaleClass: "small",
     palette: {
@@ -1457,7 +1457,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
 
   const duckBlueprint = normalizeAndGroundBlueprint({
     name: "Blocky Park Duck",
-    description: "Classic yellow blocky rubber duck floating in Bloxville Park Pond.",
+    description: "Classic yellow blocky rubber duck floating in Bloxisland Park Pond.",
     category: "watercraft",
     scaleClass: "small",
     palette: {
@@ -1541,7 +1541,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: 0,
         activity: "spawn plaza",
-        statusLine: "Bloxville Spawn Plaza & Town Fountain",
+        statusLine: "Bloxisland Spawn Plaza & Town Fountain",
       },
       integratedLevel: 2,
       createdAt: now - 400_000,
@@ -1581,7 +1581,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: -Math.PI * 0.75,
         activity: "basketball hoop",
-        statusLine: "Interactive basketball court in Bloxville Square",
+        statusLine: "Interactive basketball court in Bloxisland Square",
       },
       integratedLevel: 2,
       createdAt: now - 390_000,
@@ -1598,12 +1598,12 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
       z: -36,
       yaw: 0,
       blueprint: townHallBlueprint,
-      liveFeed: { kind: "time", place: "Bloxville", timezone: "America/Los_Angeles" },
+      liveFeed: { kind: "time", place: "Bloxisland", timezone: "America/Los_Angeles" },
       behavior: {
         type: "landmark",
         facingYaw: 0,
         activity: "town hall",
-        statusLine: "Bloxville Town Hall & Civic Clocktower",
+        statusLine: "Bloxisland Town Hall & Civic Clocktower",
       },
       integratedLevel: 2,
       createdAt: now - 380_000,
@@ -1623,7 +1623,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: 0,
         activity: "police station",
-        statusLine: "Bloxville Police HQ — Dispatch & Patrol Garage",
+        statusLine: "Bloxisland Police HQ — Dispatch & Patrol Garage",
       },
       integratedLevel: 2,
       createdAt: now - 370_000,
@@ -1643,7 +1643,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: 0,
         activity: "hospital",
-        statusLine: "Bloxville Medical Center — Emergency & Helipad",
+        statusLine: "Bloxisland Medical Center — Emergency & Helipad",
       },
       integratedLevel: 2,
       createdAt: now - 360_000,
@@ -1684,7 +1684,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: Math.PI / 2,
         activity: "fire station",
-        statusLine: "Bloxville Fire Department — Engine Bays 1 & 2",
+        statusLine: "Bloxisland Fire Department — Engine Bays 1 & 2",
       },
       integratedLevel: 2,
       createdAt: now - 340_000,
@@ -1746,7 +1746,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: Math.PI,
         activity: "high school",
-        statusLine: "Bloxville High School — Main Campus",
+        statusLine: "Bloxisland High School — Main Campus",
       },
       integratedLevel: 2,
       createdAt: now - 310_000,
@@ -1867,7 +1867,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         type: "landmark",
         facingYaw: 0,
         activity: "skate park",
-        statusLine: "Bloxville Skate Park & Halfpipe — North Green",
+        statusLine: "Bloxisland Skate Park & Halfpipe — North Green",
       },
       integratedLevel: 2,
       createdAt: now - 255_000,
@@ -1894,7 +1894,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
           { id: "stop-school", name: "High School Stop", x: -14, z: 22, dwellSec: 2.2, nearCreationId: "blox-high-school" },
           { id: "stop-pizza", name: "Pizza Diner Stop", x: -24, z: -8, dwellSec: 2.0, nearCreationId: "blox-pizza-diner" },
         ],
-        statusLine: "Bloxville School Bus circling Downtown Avenue",
+        statusLine: "Bloxisland School Bus circling Downtown Avenue",
       },
       integratedLevel: 2,
       createdAt: now - 240_000,
@@ -1931,7 +1931,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
           { id: "stop-police", name: "Police HQ Patrol", x: -18, z: -22, dwellSec: 1.6, nearCreationId: "blox-police-station" },
           { id: "stop-bank", name: "BloxBank Check", x: 24, z: 10, dwellSec: 1.6, nearCreationId: "blox-bank" },
         ],
-        statusLine: "Police Cruiser patrolling Downtown Bloxville",
+        statusLine: "Police Cruiser patrolling Downtown Bloxisland",
       },
       integratedLevel: 2,
       createdAt: now - 235_000,
@@ -2002,7 +2002,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
           [54, -46],
         ],
         stops: [],
-        statusLine: "Bloxville Fire Engine patrolling the Outer Ring Boulevard",
+        statusLine: "Bloxisland Fire Engine patrolling the Outer Ring Boulevard",
       },
       integratedLevel: 2,
       createdAt: now - 225_000,
@@ -2075,7 +2075,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
         pondX: -10,
         pondZ: 9,
         radius: 3.1,
-        statusLine: "Blocky rubber duck paddling in Bloxville Park Pond",
+        statusLine: "Blocky rubber duck paddling in Bloxisland Park Pond",
       },
       integratedLevel: 2,
       createdAt: now - 205_000,
@@ -2155,7 +2155,7 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
 
   const props: WorldProp[] = [
     // Park Pond
-    { id: "prop-park-pond", kind: "pond", x: -10, z: 9, yaw: 0, radius: 4.8, label: "Bloxville Park Pond" },
+    { id: "prop-park-pond", kind: "pond", x: -10, z: 9, yaw: 0, radius: 4.8, label: "Bloxisland Park Pond" },
     // Bus Shelters
     { id: "prop-stop-townhall", kind: "bus_stop", x: 5.5, z: -25.2, yaw: 0, label: "Town Hall Bus Stop" },
     { id: "prop-stop-mart", kind: "bus_stop", x: 27.2, z: -5.0, yaw: -Math.PI / 2, label: "BloxMart Bus Stop" },
@@ -2429,6 +2429,6 @@ export function buildRobloxTownWorld(): Omit<WorldStateSnapshot, "myCreationId">
     villagers,
     contributorCount: 14,
     contributionCount: creations.length,
-    lastWeaveNote: "Welcome to Bloxville — explore Town Square, visit buildings, or build your own plot!",
+    lastWeaveNote: "Welcome to Bloxisland — explore Town Square, visit buildings, or build your own plot!",
   };
 }

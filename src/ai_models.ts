@@ -88,7 +88,7 @@ export async function callOpenAiChatCompletion(opts: {
       headers: {
         "content-type": "application/json",
         authorization: `Bearer ${opts.apiKey}`,
-        "User-Agent": "bloxville/1.0",
+        "User-Agent": "bloxisland/1.0",
       },
       body: JSON.stringify(body),
     });
@@ -411,7 +411,7 @@ export async function discoverOpenAiModels(
       signal: controller.signal,
       headers: {
         authorization: `Bearer ${apiKey}`,
-        "User-Agent": "bloxville/1.0",
+        "User-Agent": "bloxisland/1.0",
       },
     });
     clearTimeout(timer);

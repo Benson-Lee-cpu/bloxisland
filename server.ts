@@ -586,7 +586,7 @@ export async function startServer(customPort?: number) {
   const listenPort = customPort ?? PORT;
   await new Promise<void>((resolve) => {
     httpServer.listen(listenPort, HOST, () => {
-      console.log(`Bloxville server listening on http://${HOST}:${listenPort}`);
+      console.log(`Bloxisland server listening on http://${HOST}:${listenPort}`);
       resolve();
     });
   });

@@ -1,4 +1,4 @@
-// Bloxville — In-World 3D Voxel Mini-Games & Interactive Contraptions Engine.
+// Bloxisland — In-World 3D Voxel Mini-Games & Interactive Contraptions Engine.
 // Pure 3D micro-voxel boards, game pieces, physics arcs, AI opponents, and WebAudio synthesis.
 // All invisible raycast hit-boxes live exclusively on Three.js Layer 2 so GTAO / ShadowMap / RenderPass
 // never draw phantom shadows or extra draw calls.

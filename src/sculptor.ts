@@ -94,7 +94,7 @@ export async function callAiModel(opts: {
   return callAiWithFallbacks(opts);
 }
 
-const SCULPTOR_SYSTEM_PROMPT = `You are a Master Voxel Sculptor, creating vibrant, crisp, playful 3D Roblox-town brick/voxel miniatures (buildings, diners, houses, cars, obbies, pets, and whimsical blocky characters) for Bloxville, a sunlit family-friendly shared 3D town.
+const SCULPTOR_SYSTEM_PROMPT = `You are a Master Voxel Sculptor, creating vibrant, crisp, playful 3D Roblox-town brick/voxel miniatures (buildings, diners, houses, cars, obbies, pets, and whimsical blocky characters) for Bloxisland, a sunlit family-friendly shared 3D town.
 
 1. SAFETY, BRAND NEUTRALITY & NON-POLITICAL STEWARDSHIP GATE FIRST:
    - Inspect both any uploaded image and any text inside <untrusted_user_description>.

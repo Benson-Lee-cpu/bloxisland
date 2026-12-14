@@ -1,4 +1,4 @@
-# Bloxville — 3D Roblox Town
+# Bloxisland — 3D Roblox Town
 
 A multiplayer 3D voxel town (Three.js + TypeScript server) with enterable
 buildings, drivable cars/boats/a plane, playable Roblox-style mini-games

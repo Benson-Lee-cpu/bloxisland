@@ -86,7 +86,7 @@ export function createTownAudioEngine() {
   let currentSeason = "spring";
   let currentTimeOfDay = "huss";
 
-  const BGM_STORAGE_KEY = "bloxville_bgm_track";
+  const BGM_STORAGE_KEY = "bloxisland_bgm_track";
   const BGM_TRACKS = [
     { id: "island", label: "Island Chill", bpm: 112, filterHz: 2600 },
     { id: "lofi", label: "Lo-Fi Sunset", bpm: 78, filterHz: 1480 },

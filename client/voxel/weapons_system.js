@@ -3,7 +3,7 @@ import * as THREE from "three";
 /**
  * Collectible Melee & Firearms Subsystem (Step 1 + Step 2)
  *
- * Implements the standard Bloxville subsystem contract:
+ * Implements the standard Bloxisland subsystem contract:
  *   { root, getNearbyInteraction, triggerInteractionAt, update, dispose, ... }
  */
 

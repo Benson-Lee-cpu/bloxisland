@@ -531,7 +531,7 @@ engine = createMeadowWorldEngine(
     onObbyEvent(ev) {
       if (!ev || isOgCapture) return;
       if (ev.type === "win") {
-        showToast("OBBY WINNER! You conquered Bloxville Mega Obby!", 5000);
+        showToast("OBBY WINNER! You conquered Bloxisland Mega Obby!", 5000);
       } else if (ev.type === "checkpoint") {
         showToast(`Checkpoint Unlocked: Stage ${ev.stage} — ${ev.stageName}!`, 3200);
       } else if (ev.type === "oof") {
@@ -790,11 +790,11 @@ function renderAudioPanel() {
 }
 renderAudioPanel();
 
-if (!localStorage.getItem("bloxville_seen_weapon_hint_v1")) {
+if (!localStorage.getItem("bloxisland_seen_weapon_hint_v1")) {
   setTimeout(() => {
     showToast("Weapon pedestals ring Spawn Plaza — open Map → Weapon shortcuts!", 4500);
     try {
-      localStorage.setItem("bloxville_seen_weapon_hint_v1", "1");
+      localStorage.setItem("bloxisland_seen_weapon_hint_v1", "1");
     } catch {}
   }, 9000);
 }
@@ -879,7 +879,7 @@ function resolveIslandZoneName(x, z) {
   if (z < -22 && Math.abs(x) < 34) return "Civic Square";
   if (x < -44) return "West Suburbs";
   if (x > 44) return "East Estates";
-  return "Bloxville Town";
+  return "Bloxisland Town";
 }
 
 const SURPRISE_BUILD_PROMPTS = [
@@ -912,7 +912,7 @@ builderPresetsEl?.addEventListener("click", (e) => {
 });
 
 // ---------------- My Home System ----------------
-const HOME_STORAGE_KEY = "bloxville_saved_home_v1";
+const HOME_STORAGE_KEY = "bloxisland_saved_home_v1";
 const DEFAULT_HOME = { x: -58, z: -16, yaw: Math.PI / 2, label: "Happy Home" };
 
 function loadSavedHome() {
@@ -1806,13 +1806,13 @@ function handleWorldMessage(msg) {
       msg.creation.id !== myCreationId &&
       uiState !== "building"
     ) {
-      showToast(`Someone built "${msg.creation.name}" in Bloxville!`, 4200);
+      showToast(`Someone built "${msg.creation.name}" in Bloxisland!`, 4200);
     }
   }
 }
 
-// ---------------- Bloxville Quick-Teleport Map & Day/Sunset/Night Controls ----------------
-const BLOXVILLE_GAMES = [
+// ---------------- Bloxisland Quick-Teleport Map & Day/Sunset/Night Controls ----------------
+const BLOXISLAND_GAMES = [
   {
     id: "obby",
     title: "Mega Obby",
@@ -1850,7 +1850,7 @@ const BLOXVILLE_GAMES = [
   },
 ];
 
-const BLOXVILLE_LANDMARKS = [
+const BLOXISLAND_LANDMARKS = [
   { label: "Vice Blox Beach & Club", tag: "GTA6", x: 68, z: 42, yaw: 0 },
   { label: "Leonida Swamp Airboat", tag: "Boat", x: 64, z: 52, yaw: -Math.PI * 0.5 },
   { label: "Skyhawk Airstrip (Plane)", tag: "Fly", x: 46, z: 36, yaw: -Math.PI * 0.5 },
@@ -1886,7 +1886,7 @@ const BLOXVILLE_LANDMARKS = [
   { label: "Skate Park", tag: "North", x: 0, z: -59, yaw: 0 },
 ];
 
-const BLOXVILLE_CHARACTERS = [
+const BLOXISLAND_CHARACTERS = [
   { label: "Tralalero Tralala", tag: "Brainrot", id: "blox-char-tralalero", x: -7, z: 3 },
   { label: "Tung Tung Sahur", tag: "Brainrot", id: "blox-char-tungtung", x: 13, z: -14 },
   { label: "Bombardiro Croc", tag: "Brainrot", id: "blox-char-bombardiro", x: 28, z: -24 },
@@ -1922,7 +1922,7 @@ function closeGamesMenu() {
 function launchRobloxGame(gameId) {
   closeTeleportMenu();
   closeGamesMenu();
-  const meta = BLOXVILLE_GAMES.find((g) => g.id === gameId);
+  const meta = BLOXISLAND_GAMES.find((g) => g.id === gameId);
   engine?.teleportToGame?.(gameId, true);
   if (meta?.toast) {
     showToast(meta.toast, 4000);
@@ -1932,7 +1932,7 @@ function launchRobloxGame(gameId) {
 function populateGamesMenu() {
   if (!gamesListEl) return;
   gamesListEl.innerHTML = "";
-  for (const g of BLOXVILLE_GAMES) {
+  for (const g of BLOXISLAND_GAMES) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "games-item";
@@ -1946,7 +1946,7 @@ function populateGamesMenu() {
 function populateTeleportMenu() {
   if (teleportLandmarksEl) {
     teleportLandmarksEl.innerHTML = "";
-    for (const loc of BLOXVILLE_LANDMARKS) {
+    for (const loc of BLOXISLAND_LANDMARKS) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "teleport-item";
@@ -1973,7 +1973,7 @@ function populateTeleportMenu() {
   }
   if (teleportCharactersEl) {
     teleportCharactersEl.innerHTML = "";
-    for (const ch of BLOXVILLE_CHARACTERS) {
+    for (const ch of BLOXISLAND_CHARACTERS) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "teleport-item";
@@ -2001,7 +2001,7 @@ townBrandBtn?.addEventListener("click", () => {
   closeTeleportMenu();
   closeGamesMenu();
   engine?.teleportToLocation?.(0, 4, 0);
-  showToast("Welcome to Bloxville Spawn Plaza!", 2200);
+  showToast("Welcome to Bloxisland Spawn Plaza!", 2200);
 });
 
 gamesBtn?.addEventListener("click", (e) => {

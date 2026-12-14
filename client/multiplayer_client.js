@@ -1,4 +1,4 @@
-// Real-time WebSocket + automatic HTTP iframe-fallback multiplayer & shared world sync client for Bloxville.
+// Real-time WebSocket + automatic HTTP iframe-fallback multiplayer & shared world sync client for Bloxisland.
 
 const PING_INTERVAL_MS = 25_000;
 const POSE_TICK_MS = 95;

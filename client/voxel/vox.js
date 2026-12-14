@@ -789,7 +789,7 @@ function createVoxelStandardMaterial(layerIndex = 0) {
         totalEmissiveRadiance += diffuseColor.rgb * min(vEmit * 0.9, 1.35);`,
       );
   };
-  mat.customProgramCacheKey = () => "bloxville-roblox-studs-v1";
+  mat.customProgramCacheKey = () => "bloxisland-roblox-studs-v1";
   return mat;
 }
 

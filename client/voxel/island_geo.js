@@ -1,4 +1,4 @@
-// Island geometry: pure math for the Bloxville plateau shape, coast warp,
+// Island geometry: pure math for the Bloxisland plateau shape, coast warp,
 // ground height, biome ids and preview-plot radius estimation.
 // Extracted from meadow_engine.js (no THREE / scene state dependencies).
 
@@ -23,7 +23,7 @@ export function getIslandCliffFactor(theta) {
 }
 
 /**
- * Signed distance (in meters) inward from the flat buildable Bloxville plateau rim.
+ * Signed distance (in meters) inward from the flat buildable Bloxisland plateau rim.
  * `> 0` is on the flat buildable island plateau (`y = 0`); `0` is the coastal crest;
  * `< 0` slopes down through sandy beaches & terraced coastal cliffs into the ocean.
  */

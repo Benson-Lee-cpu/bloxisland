@@ -1,7 +1,7 @@
 /**
  * Adaptive Build Telemetry & Survival-Conditional ETA Micro-Engine
  *
- * Learns from real completed Bloxville builds persisted in the world-state JSON (`telemetry`),
+ * Learns from real completed Bloxisland builds persisted in the world-state JSON (`telemetry`),
  * stratified by prompt/image complexity and recency-weighted so recent gateway latency shifts
  * adapt within a few builds.
  *
@@ -187,7 +187,7 @@ function buildFeatureDistribution(
     points.push({ ms: normalizedMs, w: recencyW * affinityW });
   }
 
-  // Smoothly fade cold-start priors out as real Bloxville telemetry rows accumulate
+  // Smoothly fade cold-start priors out as real Bloxisland telemetry rows accumulate
   const priorUnitWeight = Math.max(0.06, 1 / (1 + cleanHistory.length * 0.55));
   const priorList = PRIOR_TOTAL_SAMPLES[features.complexity] || PRIOR_TOTAL_SAMPLES.standard;
   const imageBump = features.hasImage ? 1.12 : 1.0;

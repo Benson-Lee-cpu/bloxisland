@@ -258,7 +258,7 @@ export class WorldStore {
   private terrainZones: WorldTerrainZone[] = [];
   private villagers: WorldVillager[] = [];
   private baseContributorCount = 24;
-  private lastWeaveNote = "Bloxville humming under a bright blocky sky.";
+  private lastWeaveNote = "Bloxisland humming under a bright blocky sky.";
   private lastWeaveAt = Date.now();
   private lastWeaveCount = 0;
   private lastAuditAt = Date.now();
@@ -780,7 +780,7 @@ export class WorldStore {
         : null;
       const isSafetyRejection =
         typeof rawErrMsg === "string" &&
-        /^(I cannot|That creation doesn't fit|Let's keep (?:our shared meadow|Bloxville)|Bloxville is a welcoming|Please try creating something family-friendly)/i.test(
+        /^(I cannot|That creation doesn't fit|Let's keep (?:our shared meadow|Bloxisland)|Bloxisland is a welcoming|Please try creating something family-friendly)/i.test(
           rawErrMsg.trim(),
         );
       return {
@@ -1064,7 +1064,7 @@ export class WorldStore {
         ok: false,
         status: 429,
         retryAfterSec: 20,
-        error: "The Bloxville build queue is full right now — please try again in 20 seconds.",
+        error: "The Bloxisland build queue is full right now — please try again in 20 seconds.",
       };
     }
 

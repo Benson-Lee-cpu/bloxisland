@@ -1,4 +1,4 @@
-// GTA-Style Vehicle & Aircraft Driving System for Bloxville
+// GTA-Style Vehicle & Aircraft Driving System for Bloxisland
 // Integrates seamlessly with Brookhaven Sports Car, Police Cruiser, and a playable Skyhawk Stunt Plane.
 // Modules:
 //  1. Enter / Drive / Exit State Machine (safe obstacle-checked exit + mid-air parachute)
@@ -166,7 +166,7 @@ export function createGtaVehicleSystem({
   const aircraftState = {
     id: "gta-skyhawk-plane",
     kind: "aircraft",
-    name: "Bloxville Skyhawk Plane",
+    name: "Bloxisland Skyhawk Plane",
     group: planeGroup,
     propGroup,
     playerDriven: false,
@@ -835,7 +835,7 @@ export function createGtaVehicleSystem({
       v.z = (v.z / radialDist) * Math.min(radialDist, AIRSPACE_SOFT_RADIUS + 8);
       if (boundaryWarnCooldown <= 0) {
         boundaryWarnCooldown = 3.5;
-        callbacks?.onGameEvent?.("Airspace boundary — turning back toward Bloxville!");
+        callbacks?.onGameEvent?.("Airspace boundary — turning back toward Bloxisland!");
       }
     }
     if (v.y > AIRSPACE_MAX_Y) {

@@ -1,4 +1,4 @@
-// World signboards: contributor sign plaque and floating BLOXVILLE sky banner.
+// World signboards: contributor sign plaque and floating BLOXISLAND sky banner.
 // Extracted from meadow_engine.js.
 
 import * as THREE from "three";
@@ -104,7 +104,7 @@ export function createContributorSignboard(maxAniso = 4) {
     ctx.font = "800 32px 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("BLOXVILLE", 256, 66);
+    ctx.fillText("BLOXISLAND", 256, 66);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "800 104px 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif";
@@ -254,7 +254,7 @@ const SKY_BANNER_GLYPHS = {
 
 export function createFloatingSkyBanner() {
   const group = new THREE.Group();
-  const text = "BLOXVILLE";
+  const text = "BLOXISLAND";
   const voxScale = 0.56;
   const letterGapCols = 2.1;
 

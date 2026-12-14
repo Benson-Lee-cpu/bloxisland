@@ -8,7 +8,7 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, "..");
 const outPath = path.join(rootDir, "public", "static-world.json");
 
-// Use an ephemeral temp file so we export strictly the clean seeded Bloxville town
+// Use an ephemeral temp file so we export strictly the clean seeded Bloxisland town
 // with zero visitor cookies, zero IP hashes, and zero private user data.
 const tmpPath = path.join(os.tmpdir(), `bloxisland-seed-${process.pid}.json`);
 try {

@@ -1,9 +1,9 @@
-// Bloxville — Endless Sunlit Voxel World Engine.
+// Bloxisland — Endless Sunlit Voxel World Engine.
 // Features:
 //  - Multi-biome voxel turf ground shader (clover meadow, sandy shore, misty moss, volcanic basalt w/ glowing magma cracks, snow frost, stone plaza, autumn grove, desert mesa) — 0 extra draw calls, 0 Z-fighting
 //  - 6 distinct path styles (asphalt road, winding dirt trail, cobblestone lane, timber boardwalk, volcanic ember trail, stepping flagstones)
 //  - Dynamic multi-scale 3D plot stake & construction scaffolding (tiny 1.4m up to colossal 22m+ volcano plots)
-//  - Physical 3D Bloxville Contributor Signboard + optional live API micro-badges
+//  - Physical 3D Bloxisland Contributor Signboard + optional live API micro-badges
 //  - Camera-tracking texel-snapped 4096^2 PCF golden-hour shadows + GTAO + UnrealBloom + ACESFilmic + SMAA
 
 import * as THREE from "three";
@@ -472,7 +472,7 @@ function buildEndlessGrassMaterial(uniforms) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => "bloxville-baseplate-studs-v2";
+  mat.customProgramCacheKey = () => "bloxisland-baseplate-studs-v2";
   return mat;
 }
 
@@ -2921,7 +2921,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
     hemi.intensity = cfg.hemiIntensity;
   }
 
-  // Sculpted 3D Bloxville Plateau + Beaches/Cliffs + Sunlit Surrounding Ocean
+  // Sculpted 3D Bloxisland Plateau + Beaches/Cliffs + Sunlit Surrounding Ocean
   const grassUniforms = {
     uTime: { value: 0 },
     uFocusXZ: { value: new THREE.Vector2(0, 0) },
@@ -4489,7 +4489,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         drizzlePos[i * 3 + 2] = pz + (Math.random() - 0.5) * 34;
       }
       drizzleGeo.attributes.position.needsUpdate = true;
-      callbacks?.onGameEvent?.("🌦 A light shower passes over Bloxville!");
+      callbacks?.onGameEvent?.("🌦 A light shower passes over Bloxisland!");
     }
     if (drizzle.visible) {
       if (t > drizzleUntil) {
@@ -6386,7 +6386,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       z: CITY_SIGN_POS[1],
       data: {
         id: "__city_sign__",
-        name: "Bloxville Sign",
+        name: "Bloxisland Sign",
         description: `Timber town signboard displaying ${n} ${n === 1 ? "contribution" : "contributions"} (${total} total builds on the island).`,
         behavior: {
           statusLine: `${n} ${n === 1 ? "contribution" : "contributions"} · ${total} creations`,
@@ -7275,7 +7275,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
       stone.receiveShadow = true;
       attractionsGroup.add(stone);
     }
-    const name = (ent.data?.name || "Bloxville").toString().slice(0, 22);
+    const name = (ent.data?.name || "Bloxisland").toString().slice(0, 22);
     const signTex = makeSignTexture(name, "#3a2a1a", "#ffe9a8");
     const signGrp = new THREE.Group();
     const sox = bx + fwdX * (r + 0.9) - rightX * r * 0.75;
@@ -10927,7 +10927,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
                 if (knocked) {
                   physicsSandbox.playOofImpact(false);
                   gta6System.addCash(20);
-                  gta6System.addHeat(1, "Tackled a Bloxville citizen!");
+                  gta6System.addHeat(1, "Tackled a Bloxisland citizen!");
                   callbacks.onGameEvent?.("Sprint tackle! Knocked down NPC!");
                 }
               }
@@ -11010,7 +11010,7 @@ export function createMeadowWorldEngine(canvas, callbacks = {}, options = {}) {
         const walkStart = orbitStart + introSweep.orbitDurSec;
 
         if (introSweep.elapsed < panStart) {
-          // Stage 0: Hold close on the Bloxville Contributions Sign
+          // Stage 0: Hold close on the Bloxisland Contributions Sign
           cam.tx = introSweep.fromTx;
           cam.ty = introSweep.fromTy;
           cam.tz = introSweep.fromTz;

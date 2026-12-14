@@ -6,7 +6,7 @@
 import * as THREE from "three";
 
 export const VICE_BEACH_POS = { x: 68, z: 36 };
-const STATS_STORAGE_KEY = "bloxville_gta6_stats_v1";
+const STATS_STORAGE_KEY = "bloxisland_gta6_stats_v1";
 
 const NPC_HANDLES = [
   { handle: "@NoobCam_99", color: "#f5cd30" },
@@ -295,7 +295,7 @@ export function createGta6RobloxSystem({
     if (escaped) {
       const reward = prev * 100 + 150;
       addCash(reward);
-      postSocialClip(`Suspect vanished into Bloxville! Escaped ${prev}★ chase (+B$${reward})!`, {
+      postSocialClip(`Suspect vanished into Bloxisland! Escaped ${prev}★ chase (+B$${reward})!`, {
         handle: "@BloxNews24",
         color: "#00a2ff",
       });
@@ -337,7 +337,7 @@ export function createGta6RobloxSystem({
       if (vehicleKind === "airboat") {
         postSocialClip(`Airboat ripping across Blox Ocean at ${rounded} km/h!! 🐊🚤 #Leonida`);
       } else if (vehicleKind === "aircraft") {
-        postSocialClip(`Low flyby over Bloxville at ${rounded} km/h! ✈️🔥`);
+        postSocialClip(`Low flyby over Bloxisland at ${rounded} km/h! ✈️🔥`);
       } else {
         postSocialClip(`Street racer clocked at ${rounded} km/h down Downtown Ave! 🏎️💨`);
       }

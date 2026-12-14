@@ -1,4 +1,4 @@
-// Popular Playable Roblox Games Suite for Bloxville:
+// Popular Playable Roblox Games Suite for Bloxisland:
 //  1. Pet Simulator 99 (East Park x: 86, z: 0) — Smash Coins/Gems & Hatch Following 3D Blocky Pets!
 //  2. DOORS Hotel (West Park x: -88, z: 0) — Flickering Lights, Wardrobe Hiding vs. Rush, Escape Door 005!
 //  3. Natural Disaster Survival (NW Park x: -46, z: -82) — 3-Story Tower + Live Flood / Meteors / Tornado!
@@ -182,7 +182,7 @@ const DEVIL_FRUITS = [
 
 export function createRobloxGamesSystem(scene, maxAniso = 4) {
   const root = new THREE.Group();
-  root.name = "BloxvillePopularGames";
+  root.name = "BloxislandPopularGames";
   scene.add(root);
 
   const sfx = new GamesSoundFX();
@@ -1148,7 +1148,7 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
     });
   }
 
-  // Player Devil Fruit Power Aura Ring (follows the player across all of Bloxville when equipped!)
+  // Player Devil Fruit Power Aura Ring (follows the player across all of Bloxisland when equipped!)
   const auraRing = new THREE.Mesh(
     tGeo(new THREE.TorusGeometry(0.95, 0.1, 10, 28)),
     makePlasticMat("#00e5ff", { emissive: "#00e5ff", emissiveIntensity: 1.0, transparent: true, opacity: 0.8 }),
@@ -1196,7 +1196,7 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
     }
     stats.petNames = activePets.map((p) => p.species.name);
     sfx.hatch();
-    callbacks.onGameEvent?.(`Hatched [${chosen.rarity}] ${chosen.name}! It now follows you around Bloxville!`);
+    callbacks.onGameEvent?.(`Hatched [${chosen.rarity}] ${chosen.name}! It now follows you around Bloxisland!`);
     return true;
   }
 
@@ -1369,7 +1369,7 @@ export function createRobloxGamesSystem(scene, maxAniso = 4) {
 
   // ---------------- Player Interaction Step ----------------
   function stepPlayer(dt, t, px, feetY, pz, charYaw, callbacks = {}) {
-    // 1. Update Following 3D Blocky Pets everywhere in Bloxville!
+    // 1. Update Following 3D Blocky Pets everywhere in Bloxisland!
     for (let i = 0; i < activePets.length; i++) {
       const pet = activePets[i];
       const slotAngle = charYaw + Math.PI + (i - (activePets.length - 1) * 0.5) * 0.68;

@@ -1,4 +1,4 @@
-// Playable 7-Stage Roblox Mega Obby Park for Bloxville
+// Playable 7-Stage Roblox Mega Obby Park for Bloxisland
 // Features procedural Roblox studded plastic textures, SpawnLocation & Checkpoint pads,
 // Rainbow Stepping Stones, Neon Lava Kill-Bricks, Moving Platforms, Spinning Sweeper Lasers,
 // Alternating Glass Tiles, Climbable Roblox Truss Ladder, Neon Bounce Pads, Animated Speed
@@ -362,7 +362,7 @@ export const OBBY_STAGE_NAMES = [
 
 export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
   const root = new THREE.Group();
-  root.name = "BloxvilleMegaObby";
+  root.name = "BloxislandMegaObby";
   scene.add(root);
 
   const sfx = new ObbySoundFX();
@@ -1076,7 +1076,7 @@ export function createRobloxObbySystem(scene, maxAnisotropy = 4) {
 
   // Winner Banner Floating behind Trophy
   const winSignGeo = trackGeo(new THREE.BoxGeometry(8.2, 2.0, 0.6));
-  const winSignTex = trackTex(createBannerTexture("OBBY WINNER!", "CONGRATULATIONS · BLOXVILLE", "#ffd23f", maxAnisotropy));
+  const winSignTex = trackTex(createBannerTexture("OBBY WINNER!", "CONGRATULATIONS · BLOXISLAND", "#ffd23f", maxAnisotropy));
   const winFaceMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: winSignTex,
