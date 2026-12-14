@@ -208,6 +208,10 @@ export async function startServer(customPort?: number) {
     const url = new URL(request.url);
 
     try {
+      if (url.pathname === "/api/health") {
+        return jsonResponse(request, { ok: true, status: "ok" }, 200);
+      }
+
       if (url.pathname === "/api/mp") {
         if (request.method !== "POST") {
           return jsonResponse(request, { ok: false, error: "Method not allowed." }, 405);

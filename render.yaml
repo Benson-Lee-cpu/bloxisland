@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: bloxisland
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: AI_BASE_URL
+        value: https://api.ithu.tw/v1
+      - key: AI_API_KEY
+        sync: false
+      - key: CREATOR_HMAC_SECRET
+        generateValue: true
