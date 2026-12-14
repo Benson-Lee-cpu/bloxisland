@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Bloxisland — 3D Roblox Town</title>
+    <meta
+      name="description"
+      content="Explore Bloxisland, a vibrant 3D Roblox-style voxel town with enterable buildings, drivable vehicles, iconic Roblox & brainrot characters, and live building."
+    />
+    <meta name="theme-color" content="#191c24" />
+
+    <!-- Fonts: Plus Jakarta Sans + JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    />
+
+    <!-- Favicons & App Icons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+    <link rel="shortcut icon" href="./favicon.ico" />
+    <link rel="manifest" href="./site.webmanifest" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Bloxisland" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Bloxisland — 3D Roblox Town" />
+    <meta
+      property="og:description"
+      content="Explore Bloxisland, a vibrant 3D Roblox-style voxel town with enterable buildings, iconic Roblox & brainrot characters, and live building."
+    />
+
+    <!-- X / Twitter -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Bloxisland — 3D Roblox Town" />
+    <meta
+      name="twitter:description"
+      content="Explore Bloxisland, a vibrant 3D Roblox-style voxel town with enterable buildings, iconic Roblox & brainrot characters, and live building."
+    />
+
+    <!-- Apple Web App -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Bloxisland" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
+    <link rel="stylesheet" href="./styles.css" />
+    <script type="module" crossorigin src="./assets/index-cJSVQ6yn.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DCJ5nyuE.js">
+    <link rel="modulepreload" crossorigin href="./assets/game-systems-CAC9vegN.js">
+  </head>
+  <body>
+    <!-- Full-Viewport 3D Bloxisland Roblox Town Canvas -->
+    <canvas id="world-canvas" aria-label="Interactive 3D Bloxisland Roblox town"></canvas>
+
+    <!-- Top-Left Roblox Town Navigation Bar (Brand + Quick Teleport Map + Day/Night) -->
+    <div id="town-bar" class="town-bar" role="navigation" aria-label="Town navigation">
+      <button type="button" id="town-brand-btn" class="town-brand-btn" title="Go to Spawn Plaza">
+        <svg class="town-brand-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="4" y="4" width="16" height="16" rx="3.2" transform="rotate(-14 12 12)" fill="#00a2ff" />
+          <rect x="9.2" y="9.2" width="5.6" height="5.6" rx="1.1" transform="rotate(-14 12 12)" fill="#161922" />
+        </svg>
+        <span class="town-brand-title">Bloxisland</span>
+      </button>
+
+      <div class="teleport-wrap">
+        <button
+          type="button"
+          id="teleport-btn"
+          class="town-action-btn"
+          aria-expanded="false"
+          aria-controls="teleport-menu"
+          title="Teleport to town landmarks & characters"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z" />
+            <circle cx="12" cy="11" r="2.2" />
+          </svg>
+          <span>Map</span>
+        </button>
+
+        <div id="teleport-menu" class="teleport-menu" role="menu" aria-label="Bloxisland destinations" hidden>
+          <div class="teleport-section-label">Town Landmarks</div>
+          <div class="teleport-grid" id="teleport-landmarks"></div>
+          <div class="teleport-section-label">Roblox &amp; Brainrot Characters</div>
+          <div class="teleport-grid" id="teleport-characters"></div>
+        </div>
+      </div>
+
+      <div class="teleport-wrap games-wrap">
+        <button
+          type="button"
+          id="games-btn"
+          class="town-action-btn town-obby-btn"
+          aria-expanded="false"
+          aria-controls="games-menu"
+          title="Play popular Roblox games in Bloxisland"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="4" />
+            <path d="M8 10v4M6 12h4" />
+            <circle cx="15.5" cy="11" r="0.9" fill="currentColor" />
+            <circle cx="17.5" cy="13" r="0.9" fill="currentColor" />
+          </svg>
+          <span>Games</span>
+        </button>
+
+        <div id="games-menu" class="teleport-menu games-menu" role="menu" aria-label="Playable Roblox games" hidden>
+          <div class="teleport-section-label">Popular Roblox Games</div>
+          <div class="games-list" id="games-list"></div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="huss-btn"
+        class="town-action-btn town-huss-btn"
+        title="Lock In: HUSS! HUSS! HUSS! (Press H)"
+        aria-label="HUSS! — Trigger HUSS emote"
+      >
+        <span>HUSS!</span>
+      </button>
+
+      <button
+        type="button"
+        id="time-btn"
+        class="town-action-btn"
+        title="Switch Huss Dusk / Day / Sunset / Night"
+        aria-label="Huss Dusk — Switch time of day"
+      >
+        <svg id="time-icon" class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 10V3M4.93 10.93l1.41 1.41M2 18h20M19.07 10.93l-1.41 1.41M16 18a4 4 0 0 0-8 0" />
+        </svg>
+        <span id="time-label">Huss Dusk</span>
+      </button>
+
+      <button
+        type="button"
+        id="season-btn"
+        class="town-action-btn town-season-btn"
+        data-season="spring"
+        title="Switch Season: Spring / Summer / Autumn / Winter"
+        aria-label="Spring — Switch season atmosphere"
+      >
+        <svg id="season-icon" class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 7.5a4.5 4.5 0 1 1 4.5 4.5M12 7.5A4.5 4.5 0 1 0 7.5 12M12 7.5V9m-4.5 3a4.5 4.5 0 1 0 4.5 4.5M7.5 12H9m7.5 0a4.5 4.5 0 1 1-4.5 4.5m4.5-4.5H15m-3 4.5V15" />
+          <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+        </svg>
+        <span id="season-label">Spring</span>
+      </button>
+    </div>
+
+    <!-- Live Island District & Coordinates Pill + My Home Bar -->
+    <div class="zone-home-row">
+      <div id="zone-pill" class="zone-pill" aria-live="polite">
+        <span class="zone-pill-dot" aria-hidden="true"></span>
+        <span id="zone-pill-name">Spawn Plaza</span>
+        <span id="zone-pill-coords" class="zone-pill-coords">(0, 0)</span>
+      </div>
+      <div id="home-bar" class="home-bar" role="group" aria-label="Home teleport">
+        <button type="button" id="go-home-btn" class="home-pill-btn" title="Teleport to My Home">Home</button>
+        <button type="button" id="set-home-btn" class="home-pill-btn home-pill-set" title="Set current spot as My Home">Set Home</button>
+      </div>
+      <div id="wanted-hud" class="wanted-hud" aria-live="polite" title="Blox Leonida Cash &amp; Wanted Stars">
+        <span id="gta-cash-pill" class="gta-cash-pill">B$500</span>
+        <span id="wanted-stars" class="wanted-stars" aria-label="Wanted level">
+          <span class="w-star">&#9733;</span><span class="w-star">&#9733;</span><span class="w-star">&#9733;</span><span class="w-star">&#9733;</span><span class="w-star">&#9733;</span>
+        </span>
+        <span id="wanted-evade-tag" class="wanted-evade-tag" hidden>EVADING</span>
+      </div>
+    </div>
+
+    <!-- Interactive Live Island Minimap Radar -->
+    <div id="minimap-wrap" class="minimap-wrap" aria-label="Island radar minimap">
+      <div class="minimap-header">
+        <span class="minimap-title">RADAR</span>
+        <button type="button" id="minimap-toggle-btn" class="minimap-toggle-btn" title="Collapse / Expand radar">&minus;</button>
+      </div>
+      <canvas id="minimap-canvas" width="144" height="144" title="Click anywhere to teleport"></canvas>
+    </div>
+
+    <!-- Top-Center Roblox Mega Obby Stage HUD (auto-shows when playing/near Obby) -->
+    <div id="obby-hud" class="obby-hud" role="status" aria-live="polite" hidden>
+      <span id="obby-stage-badge" class="obby-stage-badge">STAGE 1 / 7</span>
+      <span id="obby-stage-name" class="obby-stage-name">Rainbow Stud Steps</span>
+      <div class="obby-hud-actions">
+        <button type="button" id="obby-respawn-btn" class="obby-hud-btn" title="Respawn at current checkpoint (R)">Respawn</button>
+        <button type="button" id="obby-reset-btn" class="obby-hud-btn" title="Restart Mega Obby from Stage 1">Reset</button>
+      </div>
+      <div id="obby-stage-dots" class="obby-stage-dots" role="group" aria-label="Obby stage select"></div>
+    </div>
+
+    <!-- Top-Center Popular Roblox Game Zone HUD (Pet Simulator, DOORS, Disaster Survival, Blox Fruits) -->
+    <div id="game-hud" class="obby-hud game-hud" role="status" aria-live="polite" hidden>
+      <span id="game-hud-badge" class="obby-stage-badge game-hud-badge">PET SIMULATOR</span>
+      <span id="game-hud-sub" class="obby-stage-name">Collect coins &amp; hatch 3D pets!</span>
+      <div class="obby-hud-actions">
+        <button type="button" id="game-hud-action-btn" class="obby-hud-btn game-hud-action-btn" hidden>Hatch Pet (50)</button>
+      </div>
+    </div>
+
+    <!-- GTA Vehicle / Flight Status HUD -->
+    <div id="vehicle-hud" class="vehicle-hud" role="status" aria-live="polite" hidden>
+      <span id="vehicle-hud-badge" class="vehicle-hud-badge">CAR</span>
+      <span id="vehicle-hud-title" class="vehicle-hud-title">Sports Car</span>
+      <span id="vehicle-hud-stats" class="vehicle-hud-stats">0 km/h</span>
+      <span id="vehicle-hud-keys" class="vehicle-hud-keys">WASD · Space Drift · H Horn · R Reset · E Exit</span>
+      <button type="button" id="vehicle-reset-btn" class="obby-hud-btn" title="Reset vehicle to road or airstrip (R)">Reset</button>
+      <button type="button" id="vehicle-exit-btn" class="obby-hud-btn">Exit (E)</button>
+    </div>
+
+    <!-- Top-Right Camera & Avatar Controls -->
+    <div id="cam-controls" class="cam-controls" role="toolbar" aria-label="Camera controls">
+      <div class="cam-mode-group" role="group" aria-label="Camera mode">
+        <button
+          type="button"
+          id="cam-pan-btn"
+          class="cam-mode-btn is-active"
+          aria-pressed="true"
+          title="Move camera"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3" />
+          </svg>
+          <span>Pan</span>
+        </button>
+        <button
+          type="button"
+          id="cam-orbit-btn"
+          class="cam-mode-btn"
+          aria-pressed="false"
+          title="Spin and tilt camera"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>Orbit</span>
+        </button>
+        <button
+          type="button"
+          id="cam-walk-btn"
+          class="cam-mode-btn"
+          aria-pressed="false"
+          title="Walk in third person"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="4.5" r="2" />
+            <path d="M8.5 20.5L10.8 14l3.2 2.8.6 3.7" />
+            <path d="M10.8 14l1-5.2" />
+            <path d="M7.5 12.4l3.8-3.4 3.4 1 2.3 2.2" />
+          </svg>
+          <span>Walk</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        id="recenter-btn"
+        class="cam-recenter-btn"
+        aria-label="Recentre camera"
+        title="Recentre camera"
+      >
+        <svg class="cam-icon cam-compass-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" stroke-opacity="0.4" />
+          <g id="recenter-compass">
+            <polygon points="12,4.2 14.7,12 9.3,12" fill="#ff4d4f" />
+            <polygon points="12,19.8 14.7,12 9.3,12" fill="currentColor" fill-opacity="0.55" />
+          </g>
+        </svg>
+        <span>Recentre</span>
+      </button>
+
+      <button
+        type="button"
+        id="avatar-btn"
+        class="cam-recenter-btn cam-avatar-btn"
+        aria-label="Avatar — Customize Roblox avatar"
+        title="Customize Roblox avatar"
+      >
+        <svg class="cam-icon cam-avatar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="7.5" y="3.5" width="9" height="8" rx="2" />
+          <path d="M5.5 20.5v-2.2a3.8 3.8 0 0 1 3.8-3.8h5.4a3.8 3.8 0 0 1 3.8 3.8v2.2" />
+        </svg>
+        <span class="avatar-swatch-dot" id="avatar-swatch-dot" aria-hidden="true"></span>
+        <span>Avatar</span>
+      </button>
+
+      <div class="teleport-wrap cam-popover-wrap">
+        <button
+          type="button"
+          id="audio-btn"
+          class="cam-recenter-btn"
+          aria-expanded="false"
+          aria-controls="audio-menu"
+          title="Chill BGM Radio &amp; Volume"
+        >
+          <svg class="cam-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span id="audio-btn-label">Audio</span>
+        </button>
+
+        <div id="audio-menu" class="teleport-menu audio-menu" role="menu" aria-label="BGM Radio and Audio" hidden>
+          <div class="audio-menu-head">
+            <span class="teleport-section-label">BGM Radio</span>
+            <button type="button" id="audio-mute-btn" class="audio-mute-chip" aria-pressed="false">Sound On</button>
+          </div>
+          <div class="audio-vol-row">
+            <span class="audio-vol-label">Volume</span>
+            <input id="audio-vol-slider" class="audio-vol-slider" type="range" min="0" max="100" value="65" aria-label="Master volume" />
+            <span id="audio-vol-val" class="audio-vol-val">65%</span>
+          </div>
+          <div id="bgm-track-list" class="bgm-track-list"></div>
+          <button type="button" id="bgm-upload-btn" class="audio-upload-btn">+ Load Local Audio (MP3 / WAV)</button>
+          <input id="bgm-file-input" type="file" accept="audio/*" hidden />
+        </div>
+      </div>
+
+      <div class="teleport-wrap cam-popover-wrap">
+        <button
+          type="button"
+          id="controls-btn"
+          class="cam-recenter-btn cam-help-btn"
+          aria-expanded="false"
+          aria-controls="controls-menu"
+          aria-label="Controls guide"
+          title="Keyboard &amp; Vehicle Controls"
+        >
+          <span aria-hidden="true">?</span>
+        </button>
+
+        <div id="controls-menu" class="teleport-menu controls-menu" role="dialog" aria-label="Controls guide" hidden>
+          <div class="teleport-section-label">Walk &amp; Explore</div>
+          <div class="controls-grid">
+            <div class="ctrl-row"><kbd>WASD</kbd><span>Move / Steer</span></div>
+            <div class="ctrl-row"><kbd>Shift</kbd><span>Sprint &amp; Shatter</span></div>
+            <div class="ctrl-row"><kbd>Space</kbd><span>Jump</span></div>
+            <div class="ctrl-row"><kbd>E</kbd><span>Enter Home / Drive / Pick Up</span></div>
+            <div class="ctrl-row"><kbd>F / Click</kbd><span>Attack / Fire Weapon</span></div>
+            <div class="ctrl-row"><kbd>H</kbd><span>HUSS! Emote</span></div>
+            <div class="ctrl-row"><kbd>R</kbd><span>Obby Checkpoint</span></div>
+            <div class="ctrl-row"><kbd>`</kbd><span>Photo Mode — hide UI (Esc exits)</span></div>
+          </div>
+          <div class="teleport-section-label">Cars &amp; Skyhawk Plane</div>
+          <div class="controls-grid">
+            <div class="ctrl-row"><kbd>Click</kbd><span>Board Any Vehicle</span></div>
+            <div class="ctrl-row"><kbd>Space</kbd><span>Car Handbrake Drift</span></div>
+            <div class="ctrl-row"><kbd>W / S</kbd><span>Car Drive / Plane Thr</span></div>
+            <div class="ctrl-row"><kbd>&uarr; / &darr;</kbd><span>Plane Pitch Up/Down</span></div>
+            <div class="ctrl-row"><kbd>H / R</kbd><span>Horn / Reset Vehicle</span></div>
+            <div class="ctrl-row"><kbd>E</kbd><span>Exit / Mid-Air Chute</span></div>
+          </div>
+          <div class="teleport-section-label">GTA 6: Blox Leonida</div>
+          <div class="controls-grid">
+            <div class="ctrl-row"><kbd>P</kbd><span>Open BloxPhone</span></div>
+            <div class="ctrl-row"><kbd>C</kbd><span>Switch Jason / Lucia</span></div>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="phone-btn"
+        class="cam-recenter-btn cam-phone-btn"
+        aria-expanded="false"
+        aria-controls="blox-phone"
+        title="Open BloxPhone (P)"
+      >
+        <span>Phone</span>
+      </button>
+
+      <!-- GTA 6 BloxPhone Smartphone Overlay -->
+      <aside id="blox-phone" class="blox-phone" aria-label="BloxPhone" hidden>
+        <div class="phone-notch">
+          <span class="phone-carrier">LEONIDA 5G</span>
+          <span id="phone-cash" class="phone-cash">B$500</span>
+          <button type="button" id="phone-close-btn" class="phone-close-btn" aria-label="Close phone">&times;</button>
+        </div>
+        <div class="phone-tabs" role="tablist">
+          <button type="button" class="phone-tab is-active" data-phone-tab="feed">BloxTok</button>
+          <button type="button" class="phone-tab" data-phone-tab="duo">Jason/Lucia</button>
+          <button type="button" class="phone-tab" data-phone-tab="valet">Valet</button>
+          <button type="button" class="phone-tab" data-phone-tab="record">Record</button>
+        </div>
+        <div class="phone-body">
+          <div class="phone-pane" data-phone-pane="feed">
+            <div class="phone-feed-actions">
+              <button type="button" id="phone-selfie-btn" class="phone-primary-btn">Post BloxTok Clip (+B$15)</button>
+            </div>
+            <div id="phone-feed-list" class="phone-feed-list"></div>
+          </div>
+          <div class="phone-pane" data-phone-pane="duo" hidden>
+            <p class="phone-sub-copy">Switch Leonida Dual Protagonists</p>
+            <div class="duo-cards">
+              <button type="button" class="duo-card" data-protagonist="jason">
+                <span class="duo-avatar duo-jason">J</span>
+                <span class="duo-meta"><strong>Jason (Blox)</strong><small>Teal Tee · Backwards Cap</small></span>
+              </button>
+              <button type="button" class="duo-card" data-protagonist="lucia">
+                <span class="duo-avatar duo-lucia">L</span>
+                <span class="duo-meta"><strong>Lucia (Blox)</strong><small>Vice Pink · Long Hair</small></span>
+              </button>
+            </div>
+          </div>
+          <div class="phone-pane" data-phone-pane="valet" hidden>
+            <p class="phone-sub-copy">Instant Vehicle Valet Delivery</p>
+            <div class="valet-list">
+              <button type="button" class="valet-btn" data-valet="sports">Turbo Sports Car</button>
+              <button type="button" class="valet-btn" data-valet="police">Police Cruiser</button>
+              <button type="button" class="valet-btn" data-valet="airboat">Leonida Swamp Airboat</button>
+              <button type="button" class="valet-btn" data-valet="aircraft">Skyhawk Stunt Plane</button>
+            </div>
+          </div>
+          <div class="phone-pane" data-phone-pane="record" hidden>
+            <div id="phone-record-stats" class="phone-record-stats"></div>
+            <button type="button" id="phone-bribe-btn" class="phone-primary-btn phone-bribe-btn">Pay Bribe to Clear Heat</button>
+          </div>
+        </div>
+      </aside>
+
+      <div id="online-pill" class="online-pill" title="Players online" hidden>
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="online-count">1</span>
+      </div>
+    </div>
+
+    <!-- Hover nameplate + optional live API readout -->
+    <div id="hover-card" class="hover-card" hidden>
+      <div id="hover-name" class="hover-name"></div>
+      <div id="hover-feed" class="hover-feed" hidden></div>
+      <div id="hover-status" class="hover-status"></div>
+    </div>
+
+    <!-- Transient world note -->
+    <div id="weave-toast" class="weave-toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- Viral AI Roblox "HUSS! HUSS! HUSS!" TikTok-Style Caption Overlay -->
+    <div id="huss-caption" class="huss-caption" role="status" aria-live="polite" hidden>
+      <div id="huss-caption-top" class="huss-caption-top"></div>
+      <div id="huss-caption-main" class="huss-caption-main"></div>
+      <div id="huss-caption-accent" class="huss-caption-accent"></div>
+    </div>
+
+    <!-- Mobile First-Person Walk Joystick (forward/back + strafe) -->
+    <div id="walk-joystick" class="walk-joystick" role="group" aria-label="Walk movement joystick" hidden>
+      <svg class="walk-joystick-svg" viewBox="-64 -64 128 128" fill="none" aria-hidden="true">
+        <circle cx="0" cy="0" r="55" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.2" />
+        <polyline id="walk-joy-up" class="walk-joy-chevron" points="-7,-41 0,-49 7,-41" />
+        <polyline id="walk-joy-down" class="walk-joy-chevron" points="-7,41 0,49 7,41" />
+        <polyline id="walk-joy-left" class="walk-joy-chevron" points="-41,-7 -49,0 -41,7" />
+        <polyline id="walk-joy-right" class="walk-joy-chevron" points="41,-7 49,0 41,7" />
+        <g id="walk-joystick-knob" transform="translate(0 0)">
+          <circle cx="0" cy="3" r="22" fill="#000000" fill-opacity="0.32" />
+          <circle cx="0" cy="0" r="21.5" fill="#232834" stroke="#ffffff" stroke-opacity="0.28" stroke-width="1.5" />
+          <circle cx="0" cy="0" r="7.5" fill="#00a2ff" fill-opacity="0.85" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- Mobile First-Person Jump Button -->
+    <button type="button" id="walk-jump-btn" class="walk-jump-btn" aria-label="Jump" hidden>
+      JUMP
+    </button>
+
+    <!-- Subtle Third-Person Control Hint (Desktop Walk Mode) -->
+    <button type="button" id="walk-esc-hint" class="walk-esc-hint" aria-label="Click to exit walk view" hidden>
+      <kbd class="walk-esc-key">WASD</kbd><span>Drag orbit · Scroll zoom · Exit</span>
+    </button>
+
+    <!-- Equipped Weapon HUD (Bottom-Center) & Center Crosshair -->
+    <div id="weapon-crosshair" class="weapon-crosshair" aria-hidden="true" hidden></div>
+    <div id="weapon-hud" class="weapon-hud" role="status" aria-live="polite" hidden>
+      <span id="weapon-hud-name" class="weapon-hud-name">Bloxy Bat</span>
+      <span id="weapon-hud-ammo" class="weapon-hud-ammo">&infin;</span>
+      <span id="weapon-hud-reload" class="weapon-hud-reload" hidden>RELOADING</span>
+    </div>
+
+    <!-- Contextual First-Person Interaction Prompt -->
+    <button type="button" id="interact-prompt" class="interact-prompt" hidden>
+      <kbd id="interact-key" class="interact-key">E</kbd><span id="interact-label">Enter</span>
+    </button>
+
+    <!-- Bottom-Anchored Build Dock -->
+    <div class="bottom-dock">
+      <!-- 1. Explore-first single Build button -->
+      <button type="button" id="add-btn" class="dock-pill dock-pill-add">
+        + Build
+      </button>
+
+      <!-- 2. Spot-picking prompt pill -->
+      <div id="pick-spot-pill" class="dock-pill dock-pill-pick" hidden>
+        <span>Click a plot to build</span>
+        <button type="button" id="cancel-pick-btn" class="icon-close-btn" aria-label="Cancel spot selection">
+          &times;
+        </button>
+      </div>
+
+      <!-- 3. Compact bottom building box -->
+      <section id="bottom-builder" class="bottom-builder" aria-label="Build creation" hidden>
+        <div class="builder-bar">
+          <button type="button" id="move-spot-btn" class="spot-chip-btn">Move plot</button>
+          <button type="button" id="close-builder-btn" class="icon-close-btn" aria-label="Close">
+            &times;
+          </button>
+        </div>
+
+        <div id="builder-presets" class="builder-presets" aria-label="Quick build ideas">
+          <button type="button" id="inspire-btn" class="builder-preset-chip builder-inspire-chip">Surprise Me</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Cozy two-story wooden villa with warm glowing windows, balcony, and garden">Cozy Villa</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Neon cyber arcade with glowing signs, rooftop dish, and glass entrance">Neon Arcade</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Traditional Japanese sakura shrine with red torii gate and stone lanterns">Sakura Shrine</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Cozy treehouse cabin with rope ladder, lantern, and wooden deck">Treehouse</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Modern glass seaside cafe with rooftop patio, umbrellas, and coffee sign">Seaside Cafe</button>
+          <button type="button" class="builder-preset-chip" data-prompt="Classic wooden pirate ship with sails, cannons, and crow's nest">Pirate Ship</button>
+        </div>
+
+        <div class="builder-row">
+          <label id="drop-zone" class="drop-tile" for="image-input" title="Upload image">
+            <input id="image-input" type="file" accept="image/*" hidden />
+            <div id="drop-empty" class="drop-tile-empty">
+              <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <circle cx="8.5" cy="9.5" r="1.5" />
+                <path d="M21 15l-4.5-4.5L9 18" />
+              </svg>
+              <span>Photo</span>
+            </div>
+            <div id="drop-preview-wrap" class="drop-preview-wrap" hidden>
+              <img id="drop-preview-img" alt="Selected subject" />
+              <button type="button" id="clear-image-btn" class="clear-img-btn" aria-label="Remove image">
+                &times;
+              </button>
+            </div>
+          </label>
+
+          <textarea
+            id="prompt-input"
+            rows="2"
+            maxlength="480"
+            placeholder="Describe a house, shop, car, or Roblox character…"
+            aria-label="Describe what to build"
+          ></textarea>
+        </div>
+
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+
+        <p class="upload-disclaimer">
+          By using this feature, you confirm that you have the necessary rights to any content that you upload. Do not generate content that infringes on others’ intellectual property or privacy rights. Your use of this generative AI service is subject to our <a href="https://policies.google.com/terms/generative-ai/use-policy" target="_blank" rel="noopener noreferrer">Prohibited Use Policy</a>. Please note that uploads, including those from Google Workspace, may be used to develop and improve Google products and services in accordance with our <a href="https://aistudio.google.com/docs/terms?e=0" target="_blank" rel="noopener noreferrer">terms</a>.
+        </p>
+
+        <button type="button" id="sculpt-btn" class="primary-btn">Build in Bloxisland</button>
+      </section>
+
+      <!-- 4. Building in background pill -->
+      <div id="building-pill" class="dock-pill dock-pill-building" role="status" aria-live="polite" hidden>
+        <span class="pill-spinner" aria-hidden="true"></span>
+        <span class="building-pill-copy">
+          <span id="building-pill-label" class="building-pill-title">Approving build…</span>
+          <span id="building-pill-sub" class="building-pill-sub">Sculpting bricks for Bloxisland</span>
+        </span>
+      </div>
+
+      <!-- 5. Ready -> Click to fly camera to it -->
+      <button type="button" id="ready-goto-btn" class="dock-pill dock-pill-ready" hidden>
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="ready-goto-label">Ready · Go to creation</span>
+      </button>
+
+      <!-- 6. Locate existing creation -->
+      <button type="button" id="locate-mine-btn" class="dock-pill dock-pill-placed" hidden>
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="locate-mine-label">Locate yours</span>
+      </button>
+    </div>
+
+    <dialog id="avatar-dialog" class="avatar-dialog" closedby="any" aria-label="Roblox Avatar Customizer"></dialog>
+
+  </body>
+</html>
